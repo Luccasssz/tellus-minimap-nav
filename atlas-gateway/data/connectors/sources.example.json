@@ -1,0 +1,23 @@
+{
+  "connectors": [
+    {
+      "id": "operator-owned-knowledge",
+      "name": "Example operator knowledge site",
+      "allowed_hosts": ["knowledge.example.org"],
+      "path_prefixes": ["/places/"],
+      "display_mode": "full_text",
+      "license": "CC BY 4.0",
+      "language": "en",
+      "respect_robots": true,
+      "max_chars": 12000
+    },
+    {
+      "id": "third-party-link-only",
+      "name": "Example link-only source",
+      "allowed_hosts": ["example.net"],
+      "display_mode": "link_only",
+      "license": "All rights reserved",
+      "respect_robots": true
+    }
+  ]
+}

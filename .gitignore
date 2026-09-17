@@ -1,0 +1,75 @@
+# Gradle / build outputs
+.gradle/
+**/.gradle/
+**/build/
+out/
+bin/
+dist/
+
+# IDE metadata
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+*~
+*.swp
+*.swo
+*.tmp
+*.bak
+*.orig
+*.rej
+
+# Java / runtime logs and crash output
+*.log
+logs/
+crash-reports/
+hs_err_pid*
+replay_pid*
+
+# Local Minecraft run directories
+run/
+runs/
+/config/
+saves/
+mods/
+libraries/
+resourcepacks/
+shaderpacks/
+screenshots/
+options.txt
+
+# Python caches / local environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+env/
+
+# Atlas Gateway operator-local/private data and caches
+atlas-gateway/data/knowledge/entities.json
+atlas-gateway/data/connectors/sources.json
+atlas-gateway/data/geo/marine.geojson
+atlas-gateway/data/cache/
+atlas-gateway/cache/
+
+# Local secrets / environment files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Unreleased Minecraft 1.21.11 port (kept locally for testing)
+/mc12111/
+/mc12111-neoforge/
+/versions/
+/docs/PORT_12111.md

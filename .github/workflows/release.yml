@@ -1,0 +1,45 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            21
+          cache: gradle
+      - name: Build target matrix
+        run: |
+          chmod +x gradlew
+          ./gradlew buildMatrix --stacktrace --no-daemon
+      - name: Collect release artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          while IFS= read -r -d '' jar; do
+            case "$(basename "$jar")" in
+              *-sources.jar|*-dev.jar|*-all.jar) continue ;;
+            esac
+            cp "$jar" dist/
+          done < <(find mc1201/build/libs mc1201-forge/build/libs mc1211/build/libs mc1211-neoforge/build/libs -maxdepth 1 -type f -name '*.jar' -print0)
+          test "$(find dist -maxdepth 1 -type f -name '*.jar' | wc -l)" -eq 4
+          (cd dist && sha256sum *.jar > SHA256SUMS.txt)
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${GITHUB_REF_NAME}" dist/* --verify-tag --notes "Minecraft 1.20.1 / 1.21.1" --title "Tellus Minimap ${GITHUB_REF_NAME}"

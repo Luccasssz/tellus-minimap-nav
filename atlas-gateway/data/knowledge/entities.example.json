@@ -1,0 +1,145 @@
+{
+  "entities": [
+    {
+      "id": "example:mountain",
+      "latitude": 27.9881,
+      "longitude": 86.925,
+      "radius_m": 12000,
+      "title": {
+        "zh_cn": "示例山峰",
+        "en": "Example Mountain"
+      },
+      "aliases": [
+        "Example Peak",
+        "示例峰"
+      ],
+      "description": {
+        "zh_cn": "仅用于展示 Tellus Atlas 0.0.1 数据格式",
+        "en": "Tellus Atlas 0.0.1 schema example only"
+      },
+      "summary": {
+        "zh_cn": "实际部署时请用经过许可、带来源和地理校验信息的真实百科数据替换这个示例。",
+        "en": "Replace this example with licensed, attributed and geographically verified knowledge in production."
+      },
+      "facts": [
+        {
+          "label": {
+            "zh_cn": "类型",
+            "en": "Type"
+          },
+          "value": {
+            "zh_cn": "山峰",
+            "en": "Mountain"
+          }
+        }
+      ],
+      "geo_context": {
+        "continent": {
+          "zh_cn": "亚洲",
+          "en": "Asia"
+        },
+        "country": {
+          "zh_cn": "示例国家",
+          "en": "Example country"
+        },
+        "admin1": {
+          "zh_cn": "示例省级区域",
+          "en": "Example first-level division"
+        },
+        "admin2": "",
+        "admin3": "",
+        "town": "",
+        "village": "",
+        "neighbourhood": "",
+        "water": false,
+        "ocean": "",
+        "sea": "",
+        "provider": "Example official gazetteer"
+      },
+      "image": {
+        "url": "",
+        "caption": {
+          "zh_cn": "",
+          "en": ""
+        },
+        "author": "",
+        "license": ""
+      },
+      "photos": [
+        {
+          "id": "example:mountain:photo:1",
+          "urls": [
+            "media:example/scenery-1.jpg"
+          ],
+          "caption": {
+            "zh_cn": "山峰附近的实景",
+            "en": "Scenery near the mountain"
+          },
+          "author": "Example author",
+          "license": "CC BY 4.0",
+          "source_name": "Example official photo archive",
+          "source_url": "https://example.invalid/photo/1",
+          "latitude": 27.9881,
+          "longitude": 86.925,
+          "confidence": 0.95,
+          "official": true
+        }
+      ],
+      "sections": [
+        {
+          "title": {
+            "zh_cn": "地理",
+            "en": "Geography"
+          },
+          "text": {
+            "zh_cn": "这里是已经获得再展示许可的结构化百科正文示例。",
+            "en": "This is an example of structured long-form text licensed for in-game display."
+          },
+          "source_name": "Example open encyclopedia",
+          "source_url": "https://example.invalid/article",
+          "source_language": "en",
+          "license": "CC BY 4.0"
+        }
+      ],
+      "web_sources": [
+        {
+          "connector": "operator-owned-knowledge",
+          "url": "https://knowledge.example.org/places/example-mountain",
+          "source_name": "Example operator knowledge site",
+          "source_language": "en",
+          "license": "CC BY 4.0"
+        }
+      ],
+      "videos": [
+        {
+          "id": "example:mountain:video:1",
+          "title": {
+            "zh_cn": "示例地点介绍",
+            "en": "Example place introduction"
+          },
+          "source_name": "Example open media archive",
+          "source_url": "https://example.invalid/video/1",
+          "stream_url": "https://example.invalid/video/1.webm",
+          "language": "en",
+          "duration_ms": 60000,
+          "thumbnail_urls": [
+            "media:example/video-thumb.jpg"
+          ],
+          "subtitles": [
+            {
+              "language": "en",
+              "label": {
+                "zh_cn": "英语",
+                "en": "English"
+              },
+              "url": "https://example.invalid/video/1.en.vtt",
+              "translated": false
+            }
+          ]
+        }
+      ],
+      "source_name": "Tellus Atlas example",
+      "source_url": ""
+    }
+  ]
+}

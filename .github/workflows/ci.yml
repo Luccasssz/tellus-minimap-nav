@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-matrix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            21
+          cache: gradle
+      - name: Make Gradle wrapper executable
+        run: chmod +x gradlew
+      - name: Build target matrix
+        run: ./gradlew buildMatrix --stacktrace --no-daemon
+      - name: Upload built jars
+        uses: actions/upload-artifact@v4
+        with:
+          name: tellus-minimap-builds
+          path: |
+            mc1201/build/libs/*.jar
+            mc1201-forge/build/libs/*.jar
+            mc1211/build/libs/*.jar
+            mc1211-neoforge/build/libs/*.jar
+          if-no-files-found: error

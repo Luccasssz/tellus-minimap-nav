@@ -1,0 +1,72 @@
+plugins {
+    id 'net.fabricmc.fabric-loom-remap' version '1.14.10'
+    id 'maven-publish'
+}
+
+def minecraftVersion = '1.21.1'
+def loaderVersion = '0.15.11'
+def fabricVersion = '0.115.4+1.21.1'
+def javaVersion = 21
+
+def sharedMain = rootProject.file('mc1201/src/main/java')
+def sharedClient = rootProject.file('mc1201/src/client/java')
+
+base { archivesName = "${rootProject.archives_base_name}-fabric-${minecraftVersion}" }
+tasks.withType(AbstractArchiveTask).configureEach { archiveVersion.set('') }
+
+repositories { mavenCentral() }
+
+loom {
+    splitEnvironmentSourceSets()
+    mods {
+        tellus_minimap {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+}
+
+sourceSets {
+    main {
+        java {
+            setSrcDirs([rootProject.file('common/src/main/java'), sharedMain, project.file('src/main/java')])
+            exclude 'com/yucareux/tellusminimap/network/PlayerPositionsPayload.java'
+            exclude 'com/yucareux/tellusminimap/network/TeleportPayload.java'
+            exclude 'com/yucareux/tellusminimap/network/WorldInfoPayload.java'
+            exclude 'com/yucareux/tellusminimap/platform/fabric/**'
+        }
+        resources.setSrcDirs([rootProject.file('shared/src/main/resources'), project.file('src/main/resources')])
+    }
+    client {
+        java {
+            setSrcDirs([sharedClient, project.file('src/client/java')])
+            exclude 'com/yucareux/tellusminimap/TellusMinimapClient.java'
+        }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraftVersion}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${loaderVersion}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabricVersion}"
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand version: inputs.properties.version }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = javaVersion
+}
+
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(javaVersion) }
+    withSourcesJar()
+    sourceCompatibility = JavaVersion.toVersion(javaVersion)
+    targetCompatibility = JavaVersion.toVersion(javaVersion)
+}
+
+jar { from(rootProject.file('LICENSE')) { rename { "${it}_${project.base.archivesName.get()}" } } }

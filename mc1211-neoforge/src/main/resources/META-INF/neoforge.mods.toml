@@ -1,0 +1,33 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="LGPL-3.0-only"
+
+[[mods]]
+modId="tellus_minimap"
+version="${version}"
+displayName="Tellus Minimap"
+authors="njojjaa"
+displayURL="https://github.com/njojjaa/tellus-minimap"
+issueTrackerURL="https://github.com/njojjaa/tellus-minimap/issues"
+description='''Real-world minimap, full map, place search, navigation, and geographic encyclopedia for Tellus worlds.'''
+
+[[dependencies.tellus_minimap]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.238,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.tellus_minimap]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.21.2)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.tellus_minimap]]
+modId="tellus"
+type="optional"
+versionRange="[0,)"
+ordering="AFTER"
+side="BOTH"

@@ -1,0 +1,34 @@
+plugins { id 'base' }
+
+group = project.maven_group
+version = project.mod_version
+
+def tellusTargets = [':mc1201', ':mc1201-forge', ':mc1211', ':mc1211-neoforge']
+
+subprojects {
+    group = rootProject.group
+    version = rootProject.version
+}
+
+tasks.named('clean') { dependsOn tellusTargets.collect { "${it}:clean" } }
+tasks.named('assemble') { dependsOn tellusTargets.collect { "${it}:assemble" } }
+tasks.named('check') { dependsOn tellusTargets.collect { "${it}:check" } }
+tasks.named('build') { dependsOn tellusTargets.collect { "${it}:build" } }
+
+tasks.register('build1201') {
+    group = 'build'
+    description = 'Build Minecraft 1.20.1 Fabric + Forge targets.'
+    dependsOn(':mc1201:build', ':mc1201-forge:build')
+}
+
+tasks.register('build1211') {
+    group = 'build'
+    description = 'Build Minecraft 1.21.1 Fabric + NeoForge targets.'
+    dependsOn(':mc1211:build', ':mc1211-neoforge:build')
+}
+
+tasks.register('buildMatrix') {
+    group = 'build'
+    description = 'Build the complete supported Tellus Minimap target matrix (1.20.1 and 1.21.1 only).'
+    dependsOn tellusTargets.collect { "${it}:build" }
+}

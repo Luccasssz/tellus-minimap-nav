@@ -1,0 +1,72 @@
+plugins {
+    id 'net.fabricmc.fabric-loom-remap' version '1.14.10'
+    id 'maven-publish'
+}
+
+def minecraftVersion = '1.20.1'
+def loaderVersion = '0.16.10'
+def fabricVersion = '0.92.8+1.20.1'
+def javaVersion = 17
+
+base {
+    archivesName = "${rootProject.archives_base_name}-fabric-${minecraftVersion}"
+}
+tasks.withType(AbstractArchiveTask).configureEach { archiveVersion.set('') }
+
+repositories {
+    mavenCentral()
+}
+
+loom {
+    splitEnvironmentSourceSets()
+    mods {
+        tellus_minimap {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+}
+
+sourceSets {
+    main {
+        java.setSrcDirs([rootProject.file('common/src/main/java'), project.file('src/main/java')])
+        resources.setSrcDirs([rootProject.file('shared/src/main/resources'), project.file('src/main/resources')])
+    }
+    client {
+        java.setSrcDirs([project.file('src/client/java')])
+        resources.setSrcDirs([project.file('src/client/resources')])
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraftVersion}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${loaderVersion}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabricVersion}"
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') {
+        expand version: inputs.properties.version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = javaVersion
+    options.encoding = 'UTF-8'
+}
+
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(javaVersion) }
+    withSourcesJar()
+    sourceCompatibility = JavaVersion.toVersion(javaVersion)
+    targetCompatibility = JavaVersion.toVersion(javaVersion)
+}
+
+jar {
+    inputs.property 'archivesName', project.base.archivesName
+    from(rootProject.file('LICENSE')) {
+        rename { "${it}_${inputs.properties.archivesName}" }
+    }
+}

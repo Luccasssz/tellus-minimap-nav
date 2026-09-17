@@ -1,0 +1,69 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'net.neoforged.moddev' version '2.0.141'
+}
+
+def minecraftVersion = '1.21.1'
+def neoForgeVersion = '21.1.238'
+def javaVersion = 21
+
+def sharedMain = rootProject.file('mc1201/src/main/java')
+def sharedClient = rootProject.file('mc1201/src/client/java')
+
+base { archivesName = "${rootProject.archives_base_name}-neoforge-${minecraftVersion}" }
+tasks.withType(AbstractArchiveTask).configureEach { archiveVersion.set('') }
+
+repositories { mavenCentral() }
+
+neoForge {
+    version = neoForgeVersion
+    runs {
+        client { client() }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+    }
+    mods {
+        tellus_minimap { sourceSet sourceSets.main }
+    }
+}
+
+sourceSets {
+    main {
+        java {
+            setSrcDirs([
+                rootProject.file('common/src/main/java'),
+                sharedMain,
+                sharedClient,
+                project.file('src/main/java')
+            ])
+            exclude 'com/yucareux/tellusminimap/network/PlayerPositionsPayload.java'
+            exclude 'com/yucareux/tellusminimap/network/TeleportPayload.java'
+            exclude 'com/yucareux/tellusminimap/network/WorldInfoPayload.java'
+            exclude 'com/yucareux/tellusminimap/platform/fabric/**'
+            exclude 'com/yucareux/tellusminimap/TellusMinimapClient.java'
+        }
+        resources.setSrcDirs([rootProject.file('shared/src/main/resources'), project.file('src/main/resources')])
+    }
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('META-INF/neoforge.mods.toml') { expand version: inputs.properties.version }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = javaVersion
+}
+
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(javaVersion) }
+    withSourcesJar()
+    sourceCompatibility = JavaVersion.toVersion(javaVersion)
+    targetCompatibility = JavaVersion.toVersion(javaVersion)
+}
+
+jar { from(rootProject.file('LICENSE')) { rename { "${it}_${project.base.archivesName.get()}" } } }
