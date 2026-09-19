@@ -17,6 +17,10 @@ import net.minecraft.network.chat.Component;
 
 /** Memory/disk cache inspector, including Phase49 successful-result caches. */
 public final class CacheManagerScreen extends Screen {
+   // Screen.render must not blur content already drawn by this screen.
+   public void renderBackground(net.minecraft.client.gui.GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+   }
+
    private final Screen parent;
    private SlippyMapTileCache.DiskCacheStats diskStats = new SlippyMapTileCache.DiskCacheStats(0L, 0L, 0L);
    private CompletableFuture<SlippyMapTileCache.DiskCacheStats> pending;

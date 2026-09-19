@@ -296,6 +296,10 @@ public final class EarthMapSettingsScreen extends Screen {
       return true;
    }
 
+   // Screen.render calls this after our labels on 1.21.1. Keep foreground text sharp.
+   public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+   }
+
    @Override
    public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
       ClientScreenCompat.renderBackground(this, graphics, mouseX, mouseY, delta);

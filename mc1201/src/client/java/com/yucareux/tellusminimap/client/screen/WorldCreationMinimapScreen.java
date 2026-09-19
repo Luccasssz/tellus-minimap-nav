@@ -19,6 +19,10 @@ import net.minecraft.util.Mth;
 
 /** Tellus world-creation spawnpoint picker. Only map tiles and shared place search are network dependencies. */
 public final class WorldCreationMinimapScreen extends Screen {
+   // Screen.render must not blur content already drawn by this screen.
+   public void renderBackground(net.minecraft.client.gui.GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+   }
+
    private static final int SEARCH_ZOOM = 12;
    private final WorldCreationSpawnAdapter target;
    private double selectedLatitude;

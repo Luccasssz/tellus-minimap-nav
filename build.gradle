@@ -3,7 +3,8 @@ plugins { id 'base' }
 group = project.maven_group
 version = project.mod_version
 
-def tellusTargets = [':mc1201', ':mc1201-forge', ':mc1211', ':mc1211-neoforge']
+def tellusTargets = [':mc1201', ':mc1211', ':mc1211-neoforge',
+                     ':mc12111', ':mc12111-neoforge', ':mc262', ':mc262-neoforge']
 
 subprojects {
     group = rootProject.group
@@ -17,8 +18,8 @@ tasks.named('build') { dependsOn tellusTargets.collect { "${it}:build" } }
 
 tasks.register('build1201') {
     group = 'build'
-    description = 'Build Minecraft 1.20.1 Fabric + Forge targets.'
-    dependsOn(':mc1201:build', ':mc1201-forge:build')
+    description = 'Build the Minecraft 1.20.1 Fabric target.'
+    dependsOn(':mc1201:build')
 }
 
 tasks.register('build1211') {
@@ -29,6 +30,18 @@ tasks.register('build1211') {
 
 tasks.register('buildMatrix') {
     group = 'build'
-    description = 'Build the complete supported Tellus Minimap target matrix (1.20.1 and 1.21.1 only).'
+    description = 'Build all seven Tellus Minimap targets (requires JDK 25).'
     dependsOn tellusTargets.collect { "${it}:build" }
+}
+
+tasks.register('build12111') {
+    group = 'build'
+    description = 'Build Minecraft 1.21.11 Fabric + NeoForge targets.'
+    dependsOn(':mc12111:build', ':mc12111-neoforge:build')
+}
+
+tasks.register('build262') {
+    group = 'build'
+    description = 'Build Minecraft 26.2 Fabric + NeoForge targets (requires JDK 25).'
+    dependsOn(':mc262:build', ':mc262-neoforge:build')
 }

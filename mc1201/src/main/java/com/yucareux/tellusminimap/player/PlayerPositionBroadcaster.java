@@ -7,6 +7,7 @@ import com.yucareux.tellusminimap.common.player.PlayerWirePosition;
 import com.yucareux.tellusminimap.common.player.RadarPolicy;
 import com.yucareux.tellusminimap.common.player.SpatialBucketIndex;
 import com.yucareux.tellusminimap.compat.TellusWorldBridge;
+import com.yucareux.tellusminimap.compat.ServerMinecraftCompat;
 import com.yucareux.tellusminimap.common.network.PlayerPositionsUpdate;
 import com.yucareux.tellusminimap.network.ServerNetworkBridge;
 import java.nio.file.Path;
@@ -65,7 +66,7 @@ public final class PlayerPositionBroadcaster {
       IdentityHashMap<ServerLevel, List<ServerPlayer>> playersByLevel = new IdentityHashMap<>();
       for (ServerPlayer player : server.getPlayerList().getPlayers()) {
          if (player == null || player.isRemoved()) continue;
-         playersByLevel.computeIfAbsent(player.serverLevel(), ignored -> new ArrayList<>()).add(player);
+         playersByLevel.computeIfAbsent(ServerMinecraftCompat.level(player), ignored -> new ArrayList<>()).add(player);
       }
 
       IdentityHashMap<ServerLevel, LevelSnapshot> snapshots = new IdentityHashMap<>();
@@ -77,18 +78,18 @@ public final class PlayerPositionBroadcaster {
       for (ServerPlayer recipient : server.getPlayerList().getPlayers()) {
          if (recipient == null || recipient.isRemoved()) continue;
          if (!ServerNetworkBridge.canSendPlayerPositions(recipient)) continue;
-         LevelSnapshot snapshot = snapshots.get(recipient.serverLevel());
+         LevelSnapshot snapshot = snapshots.get(ServerMinecraftCompat.level(recipient));
          if (snapshot == null) sendInactive(recipient); else sendSnapshot(recipient, snapshot, false);
       }
    }
 
    public static void sendNow(ServerPlayer recipient) {
       if (recipient == null || !ServerNetworkBridge.canSendPlayerPositions(recipient)) return;
-      if (!TellusWorldBridge.isTellusWorld(recipient.serverLevel())) {
+      if (!TellusWorldBridge.isTellusWorld(ServerMinecraftCompat.level(recipient))) {
          sendInactive(recipient);
          return;
       }
-      sendSnapshot(recipient, buildLevelSnapshot(recipient.serverLevel().players()), true);
+      sendSnapshot(recipient, buildLevelSnapshot(ServerMinecraftCompat.level(recipient).players()), true);
    }
 
    private static LevelSnapshot buildLevelSnapshot(List<ServerPlayer> levelPlayers) {
@@ -96,13 +97,13 @@ public final class PlayerPositionBroadcaster {
       if (levelPlayers != null) {
          for (ServerPlayer player : levelPlayers) {
             if (player == null || player.isRemoved() || !visibleByPrivacy(player)) continue;
-            TellusWorldBridge.geoPoint(player.serverLevel(), player.getX(), player.getZ()).ifPresent(point ->
+            TellusWorldBridge.geoPoint(ServerMinecraftCompat.level(player), player.getX(), player.getZ()).ifPresent(point ->
                samples.add(new PlayerSample(
                   player,
                   player.getX(),
                   player.getZ(),
                   teamName(player),
-                  PlayerWirePosition.of(player.getUUID(), player.getGameProfile().getName(), point.latitude(), point.longitude(), player.getYRot())
+                  PlayerWirePosition.of(player.getUUID(), ServerMinecraftCompat.playerName(player), point.latitude(), point.longitude(), player.getYRot())
                ))
             );
          }

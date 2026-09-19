@@ -18,6 +18,7 @@ jobs:
           java-version: |
             17
             21
+            25
           cache: gradle
       - name: Make Gradle wrapper executable
         run: chmod +x gradlew
@@ -29,7 +30,10 @@ jobs:
           name: tellus-minimap-builds
           path: |
             mc1201/build/libs/*.jar
-            mc1201-forge/build/libs/*.jar
             mc1211/build/libs/*.jar
             mc1211-neoforge/build/libs/*.jar
+            mc12111/build/libs/*.jar
+            mc12111-neoforge/build/libs/*.jar
+            mc262/build/libs/*.jar
+            mc262-neoforge/build/libs/*.jar
           if-no-files-found: error

@@ -1,0 +1,59 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'net.neoforged.moddev' version '2.0.141'
+}
+
+base { archivesName = "${rootProject.archives_base_name}-neoforge-26.2" }
+repositories { mavenCentral() }
+
+neoForge {
+    version = '26.2.0.7-beta'
+    runs {
+        client { client() }
+        server { server(); programArgument '--nogui' }
+    }
+    mods { tellus_minimap { sourceSet sourceSets.main } }
+}
+
+sourceSets.main {
+    java {
+        setSrcDirs([
+            rootProject.file('common/src/main/java'),
+            rootProject.file('mc1201/src/main/java'),
+            rootProject.file('mc1201/src/client/java'),
+            rootProject.file('mc262/src/main/java'),
+            rootProject.file('mc262/src/client/java'),
+            rootProject.file('shared/mc262/src/client/java'),
+            project.file('src/main/java')
+        ])
+        exclude 'com/yucareux/tellusminimap/network/PlayerPositionsPayload.java'
+        exclude 'com/yucareux/tellusminimap/network/TeleportPayload.java'
+        exclude 'com/yucareux/tellusminimap/network/WorldInfoPayload.java'
+        exclude 'com/yucareux/tellusminimap/platform/fabric/**'
+        exclude 'com/yucareux/tellusminimap/platform/fabric262/**'
+        exclude 'com/yucareux/tellusminimap/TellusMinimapClient.java'
+        exclude { element ->
+            def overlay = rootProject.file('shared/mc262/src/client/java/' + element.relativePath.pathString)
+            (overlay.isFile() && element.file != overlay)
+                || element.file == rootProject.file('mc1201/src/main/java/com/yucareux/tellusminimap/compat/ServerMinecraftCompat.java')
+                || element.file == rootProject.file('mc1201/src/main/java/com/yucareux/tellusminimap/TellusMinimap.java')
+                || element.file == rootProject.file('mc1201/src/main/java/com/yucareux/tellusminimap/player/RadarPrivacy.java')
+        }
+    }
+    resources.setSrcDirs([rootProject.file('shared/src/main/resources'), project.file('src/main/resources')])
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('META-INF/neoforge.mods.toml') { expand version: inputs.properties.version }
+}
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 25
+}
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(25) }
+    withSourcesJar()
+}
+jar { from(rootProject.file('LICENSE')) }

@@ -23,6 +23,10 @@ import org.lwjgl.glfw.GLFW;
 
 /** Shared client lifecycle used by all supported loaders. Platform adapters only register events and packets. */
 public final class TellusMinimapClientRuntime {
+    private static final String TELLUS_EARTH_TELEPORT_SCREEN = "com.yucareux.tellus.client.screen.EarthTeleportScreen";
+    private static final int MAP_OPEN_OVERRIDE_TICKS = 40;
+    private static int pendingMapOpenOverrideTicks;
+
     private TellusMinimapClientRuntime() {}
 
     public static TellusMinimapOverlay initialize(Path gameDir, Path configDir) {
@@ -47,15 +51,30 @@ public final class TellusMinimapClientRuntime {
         if (client == null || openMap == null) return;
         while (openMap.consumeClick()) {
             if (client.screen == null && client.player != null && ClientGeoState.isTellusWorld()) {
+                // Tellus also binds M and can open its map from a later network payload.
+                // Keep the request source briefly so only this competing open is redirected.
+                pendingMapOpenOverrideTicks = MAP_OPEN_OVERRIDE_TICKS;
                 EarthMapScreen.openFromPlayer(null);
             }
         }
     }
 
     public static void endClientTick(Minecraft client) {
+        redirectCompetingTellusMap(client);
         ClientMapNavigationState.onClientTick(client);
         ClientMinimapState.tickPersistence();
         ClientAtlasState.tickPersistence();
+    }
+
+    private static void redirectCompetingTellusMap(Minecraft client) {
+        if (pendingMapOpenOverrideTicks <= 0) return;
+
+        pendingMapOpenOverrideTicks--;
+        if (client == null || client.player == null || !ClientGeoState.isTellusWorld() || client.screen == null) return;
+        if (!TELLUS_EARTH_TELEPORT_SCREEN.equals(client.screen.getClass().getName())) return;
+
+        pendingMapOpenOverrideTicks = 0;
+        EarthMapScreen.openFromPlayer(null);
     }
 
     public static void worldInfo(WorldInfoData data, TellusMinimapOverlay overlay) {
@@ -73,6 +92,7 @@ public final class TellusMinimapClientRuntime {
     }
 
     public static void disconnected(TellusMinimapOverlay overlay) {
+        pendingMapOpenOverrideTicks = 0;
         ClientMinimapState.flushPersistence();
         ClientAtlasState.flushPersistence();
         ClientGeoState.clear();

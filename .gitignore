@@ -67,9 +67,3 @@ atlas-gateway/cache/
 *.key
 *.p12
 *.pfx
-
-# Unreleased Minecraft 1.21.11 port (kept locally for testing)
-/mc12111/
-/mc12111-neoforge/
-/versions/
-/docs/PORT_12111.md

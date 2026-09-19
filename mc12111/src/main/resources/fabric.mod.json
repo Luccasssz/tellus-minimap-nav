@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "tellus_minimap",
+  "version": "${version}",
+  "name": "Tellus Minimap",
+  "description": "Real-world minimap, full map, place search, navigation, and geographic encyclopedia for Tellus worlds.",
+  "authors": ["njojjaa"],
+  "license": "LGPL-3.0-only",
+  "icon": "assets/tellus_minimap/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.yucareux.tellusminimap.platform.fabric12111.TellusMinimapFabric12111"],
+    "client": ["com.yucareux.tellusminimap.platform.fabric12111.TellusMinimapFabricClient12111"]
+  },
+  "depends": {
+    "fabricloader": ">=0.17.3",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "recommends": { "tellus": "*" }
+}

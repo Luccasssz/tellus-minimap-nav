@@ -2,6 +2,7 @@ package com.yucareux.tellusminimap.server.command;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.yucareux.tellusminimap.compat.TellusWorldBridge;
+import com.yucareux.tellusminimap.compat.ServerMinecraftCompat;
 import com.yucareux.tellusminimap.geo.EarthProjection;
 import com.yucareux.tellusminimap.player.RadarPrivacy;
 import net.minecraft.commands.CommandSourceStack;
@@ -52,7 +53,7 @@ public final class RadarPrivacyCommand {
    private static int geoCheck(CommandSourceStack source) {
       try {
          ServerPlayer player = source.getPlayerOrException();
-         var level = player.serverLevel();
+         var level = ServerMinecraftCompat.level(player);
          var info = TellusWorldBridge.worldInfo(level);
          var actual = TellusWorldBridge.geoPoint(level, player.getX(), player.getZ());
          if (info.isEmpty() || actual.isEmpty()) {

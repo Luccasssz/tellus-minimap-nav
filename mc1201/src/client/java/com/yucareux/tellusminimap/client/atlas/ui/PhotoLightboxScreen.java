@@ -18,6 +18,10 @@ import org.lwjgl.glfw.GLFW;
  * remain visible so image provenance is not lost when the image is enlarged.</p>
  */
 public final class PhotoLightboxScreen extends Screen {
+   // Screen.render must not blur content already drawn by this screen.
+   public void renderBackground(net.minecraft.client.gui.GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+   }
+
    private final Screen parent;
    private final List<GeoPhoto> photos;
    private final PhotoCarousel carousel = new PhotoCarousel(1280, false, false);

@@ -21,6 +21,7 @@ jobs:
           java-version: |
             17
             21
+            25
           cache: gradle
       - name: Build target matrix
         run: |
@@ -36,10 +37,10 @@ jobs:
               *-sources.jar|*-dev.jar|*-all.jar) continue ;;
             esac
             cp "$jar" dist/
-          done < <(find mc1201/build/libs mc1201-forge/build/libs mc1211/build/libs mc1211-neoforge/build/libs -maxdepth 1 -type f -name '*.jar' -print0)
-          test "$(find dist -maxdepth 1 -type f -name '*.jar' | wc -l)" -eq 4
+          done < <(find mc1201/build/libs mc1211/build/libs mc1211-neoforge/build/libs mc12111/build/libs mc12111-neoforge/build/libs mc262/build/libs mc262-neoforge/build/libs -maxdepth 1 -type f -name '*.jar' -print0)
+          test "$(find dist -maxdepth 1 -type f -name '*.jar' | wc -l)" -eq 7
           (cd dist && sha256sum *.jar > SHA256SUMS.txt)
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${GITHUB_REF_NAME}" dist/* --verify-tag --notes "Minecraft 1.20.1 / 1.21.1" --title "Tellus Minimap ${GITHUB_REF_NAME}"
+        run: gh release create "${GITHUB_REF_NAME}" dist/* --verify-tag --notes "Minecraft 1.20.1 Fabric, 1.21.1 Fabric / NeoForge, 1.21.11 Fabric / NeoForge, and 26.2 Fabric / NeoForge" --title "Tellus Minimap ${GITHUB_REF_NAME}"

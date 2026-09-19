@@ -13,6 +13,10 @@ import net.minecraft.network.chat.Component;
 
 /** Beginner-friendly Baidu Baike credential wizard. */
 public final class BaiduBaikeKeyScreen extends Screen {
+   // Screen.render must not blur content already drawn by this screen.
+   public void renderBackground(net.minecraft.client.gui.GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+   }
+
    private static final String PROPERTY = "tellusminimap.baike.baiduKey";
    private final Screen parent;
    private EditBox keyField;

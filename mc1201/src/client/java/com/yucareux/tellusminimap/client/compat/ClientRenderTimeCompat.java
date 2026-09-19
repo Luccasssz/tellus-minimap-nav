@@ -2,7 +2,7 @@ package com.yucareux.tellusminimap.client.compat;
 
 import java.lang.reflect.Method;
 
-/** Normalizes Fabric/Forge render-tick objects across 1.20.1 and 1.21.1 without leaking loader APIs. */
+/** Normalizes loader render-tick objects across 1.20.1 and 1.21.1 without leaking loader APIs. */
 public final class ClientRenderTimeCompat {
    private ClientRenderTimeCompat() {}
 

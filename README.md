@@ -5,7 +5,7 @@
 Tellus Minimap 是为 Tellus 制作的地图模组。
 
 当前版本：`0.0.1`
-支持：Minecraft 1.20.1 Fabric / Forge，1.21.1 Fabric / NeoForge
+支持：Minecraft 1.20.1 Fabric，1.21.1 Fabric / NeoForge，1.21.11 Fabric / NeoForge，26.2 Fabric / NeoForge
 
 ## 功能
 
@@ -23,9 +23,9 @@ Tellus Minimap 是为 Tellus 制作的地图模组。
 
 ## 安装
 
-安装对应版本的 Fabric Loader + Fabric API、Forge 或 NeoForge，以及 Tellus，然后将匹配的模组 JAR 放入 `mods` 目录。
+安装对应版本的 Fabric Loader + Fabric API 或 NeoForge，以及 Tellus，然后将匹配的模组 JAR 放入 `mods` 目录。
 
-游戏运行需要 Java 17（1.20.1）或 Java 21（1.21.1）。源码构建使用 JDK 21，并安装 JDK 17 工具链。
+游戏运行需要 Java 17（1.20.1）、Java 21（1.21.1 / 1.21.11）或 Java 25（26.2）。源码构建使用 JDK 25，并按目标版本准备 Java 17、21、25 工具链。
 
 ## 构建
 
@@ -33,7 +33,7 @@ Tellus Minimap 是为 Tellus 制作的地图模组。
 .\gradlew.bat buildMatrix --no-daemon
 ```
 
-输出位于四个版本项目的 `build/libs/`。只安装与游戏版本和加载器匹配的 JAR。
+输出位于七个目标项目的 `build/libs/`。只安装与游戏版本和加载器匹配的 JAR。
 
 ## 项目
 

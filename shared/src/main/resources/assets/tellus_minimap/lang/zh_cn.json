@@ -1,5 +1,6 @@
 {
   "category.tellus_minimap": "Tellus 小地图",
+  "key.category.tellus_minimap.map": "Tellus 小地图",
   "command.tellus_minimap.privacy.hidden": "你的位置现已从 Tellus Minimap 玩家雷达中隐藏。",
   "command.tellus_minimap.privacy.status_hidden": "Tellus Minimap 雷达隐私：已隐藏。",
   "command.tellus_minimap.privacy.status_visible": "Tellus Minimap 雷达隐私：按服务器策略可见。",

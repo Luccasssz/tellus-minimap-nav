@@ -2,7 +2,7 @@ package com.yucareux.tellusminimap.common.network;
 
 import java.util.Objects;
 
-/** Loader-neutral client transport hook installed by the active Fabric/Forge/NeoForge adapter. */
+/** Loader-neutral client transport hook installed by the active Fabric/NeoForge adapter. */
 public final class ClientNetworkBridge {
     public interface Transport {
         boolean canTeleport();

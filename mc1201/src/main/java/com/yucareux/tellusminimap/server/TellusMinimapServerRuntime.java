@@ -3,6 +3,7 @@ package com.yucareux.tellusminimap.server;
 import com.yucareux.tellusminimap.common.network.TeleportRequest;
 import com.yucareux.tellusminimap.common.network.WorldInfoData;
 import com.yucareux.tellusminimap.compat.TellusWorldBridge;
+import com.yucareux.tellusminimap.compat.ServerMinecraftCompat;
 import com.yucareux.tellusminimap.network.ServerNetworkBridge;
 import com.yucareux.tellusminimap.player.PlayerPositionBroadcaster;
 import java.nio.file.Path;
@@ -73,11 +74,11 @@ public final class TellusMinimapServerRuntime {
 
     public static void handleTeleport(ServerPlayer player, TeleportRequest request) {
         if (player == null || request == null || !request.valid()) return;
-        if (!player.createCommandSourceStack().hasPermission(2)) {
+        if (!ServerMinecraftCompat.canTeleport(player)) {
             player.sendSystemMessage(Component.translatable("message.tellus_minimap.teleport.no_permission"));
             return;
         }
-        if (!TellusWorldBridge.isTellusWorld(player.serverLevel())) {
+        if (!TellusWorldBridge.isTellusWorld(ServerMinecraftCompat.level(player))) {
             player.sendSystemMessage(Component.translatable("message.tellus_minimap.teleport.tellus_world_only"));
             return;
         }
@@ -85,7 +86,7 @@ public final class TellusMinimapServerRuntime {
         Long previous = LAST_TELEPORT_NANOS.get(player.getUUID());
         if (previous != null && now - previous < TELEPORT_COOLDOWN_NANOS) return;
         LAST_TELEPORT_NANOS.put(player.getUUID(), now);
-        TellusWorldBridge.surfaceTarget(player.serverLevel(), request.latitude(), request.longitude()).ifPresentOrElse(target -> {
+        TellusWorldBridge.surfaceTarget(ServerMinecraftCompat.level(player), request.latitude(), request.longitude()).ifPresentOrElse(target -> {
             BlockPos pos = target;
             player.teleportTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
         }, () -> player.sendSystemMessage(Component.translatable("message.tellus_minimap.teleport.failed")));
@@ -93,9 +94,9 @@ public final class TellusMinimapServerRuntime {
 
     public static void sendWorldInfo(ServerPlayer player) {
         if (player == null || !ServerNetworkBridge.canSendWorldInfo(player)) return;
-        boolean canTeleport = player.createCommandSourceStack().hasPermission(2);
+        boolean canTeleport = ServerMinecraftCompat.canTeleport(player);
         LAST_TELEPORT_PERMISSION.put(player.getUUID(), canTeleport);
-        TellusWorldBridge.worldInfo(player.serverLevel()).ifPresentOrElse(
+        TellusWorldBridge.worldInfo(ServerMinecraftCompat.level(player)).ifPresentOrElse(
             info -> ServerNetworkBridge.sendWorldInfo(player, new WorldInfoData(
                 true,
                 info.worldScale(),
@@ -115,7 +116,7 @@ public final class TellusMinimapServerRuntime {
         capabilityRefreshTicks = 0;
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (!ServerNetworkBridge.canSendWorldInfo(player)) continue;
-            boolean permission = player.createCommandSourceStack().hasPermission(2);
+            boolean permission = ServerMinecraftCompat.canTeleport(player);
             Boolean previous = LAST_TELEPORT_PERMISSION.get(player.getUUID());
             if (previous == null || previous.booleanValue() != permission) sendWorldInfo(player);
         }

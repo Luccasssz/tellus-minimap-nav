@@ -19,7 +19,7 @@ public final class PlaceIdentityStore {
    private static final double EARTH_RADIUS_METERS = 6_371_008.8;
 
    private final Map<Key, Entry> entries = new LinkedHashMap<>(48, 0.75F, true) {
-      @Override protected boolean removeEldestEntry(Map.Entry<Key, Entry> eldest) {
+      @Override protected boolean removeEldestEntry(Map.Entry<Key, PlaceIdentityStore.Entry> eldest) {
          return size() > MAX_ENTRIES;
       }
    };

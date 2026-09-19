@@ -3,6 +3,7 @@ package com.yucareux.tellusminimap.compat;
 import com.yucareux.tellusminimap.TellusMinimap;
 import com.yucareux.tellusminimap.geo.EarthProjection;
 import java.lang.reflect.Method;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Modifier;
 import java.util.Arrays;
 import java.util.Optional;
@@ -88,8 +89,14 @@ public final class TellusWorldBridge {
             try {
                 Object value = access.surfacePosition.invoke(generator, level, lat, lon);
                 if (value instanceof BlockPos pos) return Optional.of(pos);
+                TellusMinimap.LOGGER.warn("Tellus surface resolver returned no valid target");
+                return Optional.empty();
+            } catch (InvocationTargetException error) {
+                TellusMinimap.LOGGER.warn("Tellus rejected or failed to resolve the teleport target", error.getCause());
+                return Optional.empty();
             } catch (ReflectiveOperationException | RuntimeException error) {
-                TellusMinimap.LOGGER.debug("Tellus getSurfacePosition changed; using projection fallback", error);
+                TellusMinimap.LOGGER.warn("Unable to invoke Tellus surface resolver", error);
+                return Optional.empty();
             }
         }
 
@@ -105,7 +112,7 @@ public final class TellusWorldBridge {
         int blockX = (int)Math.floor(x);
         int blockZ = (int)Math.floor(z);
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, blockX, blockZ) + 1;
-        y = Math.max(level.getMinBuildHeight(), Math.min(level.getMaxBuildHeight() - 1, y));
+        y = Math.max(ServerMinecraftCompat.minY(level), Math.min(ServerMinecraftCompat.maxYInclusive(level), y));
         return Optional.of(new BlockPos(blockX, y, blockZ));
     }
 

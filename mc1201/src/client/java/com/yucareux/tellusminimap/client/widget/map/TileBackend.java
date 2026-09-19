@@ -7,8 +7,11 @@ import com.yucareux.tellusminimap.diagnostics.DataSourceDiagnostics;
 import com.yucareux.tellusminimap.diagnostics.DataSourceKind;
 import com.yucareux.tellusminimap.diagnostics.DataSourceOutcome;
 import java.io.BufferedInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.awt.image.BufferedImage;
+import javax.imageio.ImageIO;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -223,7 +226,7 @@ final class TileBackend {
          if (Files.isRegularFile(cachePath)) {
             if (TileDiskCache.isFresh(cachePath)) {
                try (InputStream input = new BufferedInputStream(Files.newInputStream(cachePath))) {
-                  image = validateTileImage(NativeImage.read(input));
+                  image = validateTileImage(decodeTileImage(input));
                   try { Files.setLastModifiedTime(cachePath, FileTime.fromMillis(System.currentTimeMillis())); } catch (IOException ignored) {}
                   this.failurePolicy.clearTile(pos);
                   span.cache("disk").success("cache hit");
@@ -239,7 +242,7 @@ final class TileBackend {
                }
             } else {
                try (InputStream input = new BufferedInputStream(Files.newInputStream(cachePath))) {
-                  staleImage = validateTileImage(NativeImage.read(input));
+                  staleImage = validateTileImage(decodeTileImage(input));
                } catch (IOException | RuntimeException corrupt) {
                   if (staleImage != null) { staleImage.close(); staleImage = null; }
                   try {
@@ -257,13 +260,13 @@ final class TileBackend {
          }
          image = this.httpClient.readImage(
             pos, this.provider.tileUri(pos, this.apiKey, this.observationDate), span,
-            () -> this.isCurrent(requestGeneration), input -> validateTileImage(NativeImage.read(input))
+            () -> this.isCurrent(requestGeneration), TileBackend::decodeTileImage
          );
          this.failurePolicy.noteNetworkSuccess();
          URI overlayUri = this.provider.overlayTileUri(pos, this.apiKey, this.observationDate);
          if (overlayUri != null && this.isCurrent(requestGeneration)) {
             try (NativeImage overlay = this.httpClient.readImage(
-               pos, overlayUri, span, () -> this.isCurrent(requestGeneration), input -> validateTileImage(NativeImage.read(input))
+               pos, overlayUri, span, () -> this.isCurrent(requestGeneration), TileBackend::decodeTileImage
             )) {
                this.applyOverlay(image, overlay);
             } catch (IOException overlayFailure) {
@@ -312,6 +315,24 @@ final class TileBackend {
          failure == null ? DataSourceOutcome.UNAVAILABLE : TileFailurePolicy.classifyOutcome(failure), failure, message
       );
       return staleImage;
+   }
+
+   private static NativeImage decodeTileImage(InputStream input) throws IOException {
+      ByteArrayOutputStream bytes = new ByteArrayOutputStream(16 * 1024);
+      input.transferTo(bytes);
+      byte[] encoded = bytes.toByteArray();
+      try {
+         return NativeImage.read(encoded);
+      } catch (IOException nativeFailure) {
+         BufferedImage decoded = ImageIO.read(new java.io.ByteArrayInputStream(encoded));
+         if (decoded == null) throw nativeFailure;
+         NativeImage image = new NativeImage(decoded.getWidth(), decoded.getHeight(), false);
+         for (int y = 0; y < decoded.getHeight(); y++) for (int x = 0; x < decoded.getWidth(); x++) {
+            int argb = decoded.getRGB(x, y);
+            image.setPixelRGBA(x, y, (argb & 0xFF000000) | ((argb & 0x00FF0000) >>> 16) | (argb & 0x0000FF00) | ((argb & 0x000000FF) << 16));
+         }
+         return image;
+      }
    }
 
    private static NativeImage validateTileImage(NativeImage image) throws IOException {

@@ -12,6 +12,10 @@ import net.minecraft.network.chat.Component;
 
 /** YouTube Data API key setup. The key is used only for metadata search, never for video downloading. */
 public final class YouTubeApiKeyScreen extends Screen {
+   // Screen.render must not blur content already drawn by this screen.
+   public void renderBackground(net.minecraft.client.gui.GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+   }
+
    static final String PROPERTY = "tellusminimap.youtube.apiKey";
    private final Screen parent;
    private EditBox keyField;

@@ -15,6 +15,10 @@ import net.minecraft.network.chat.Component;
 
 /** Local API-key editor. JVM -D properties remain authoritative and are never exposed in this UI. */
 public final class MapApiKeyScreen extends Screen {
+   // Screen.render must not blur content already drawn by this screen.
+   public void renderBackground(net.minecraft.client.gui.GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+   }
+
    private final Screen parent;
    private final MapTileProvider provider;
    private EditBox keyField;

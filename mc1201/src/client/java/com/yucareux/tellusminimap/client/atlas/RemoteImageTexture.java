@@ -9,6 +9,7 @@ import com.yucareux.tellusminimap.runtime.HttpSecurityPolicy;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.URI;
+import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -19,6 +20,7 @@ import java.util.Objects;
 import java.util.concurrent.Future;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicLong;
+import javax.imageio.ImageIO;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
@@ -33,6 +35,9 @@ import net.minecraft.resources.ResourceLocation;
 public final class RemoteImageTexture implements AutoCloseable {
    private static final AtomicLong NEXT_ID = new AtomicLong();
    private static final int MAX_BYTES = 6 * 1024 * 1024;
+   private static final int IMAGE_CONNECT_TIMEOUT_MS = 4500;
+   private static final int IMAGE_READ_TIMEOUT_MS = 10000;
+   private static final int MAX_TRANSPORT_ATTEMPTS = 2;
    private static final int MAX_SOURCE_DIMENSION = 8192;
    private static final long MAX_RAW_PIXELS = ClientResourceBudget.current().maxDecodedImagePixels();
    private static final int DEFAULT_TARGET_DIMENSION = ClientResourceBudget.current().imageTargetDimension();
@@ -54,6 +59,7 @@ public final class RemoteImageTexture implements AutoCloseable {
    private ResourceLocation location;
    private final DataHttpTransport.RequestGroup requests = new DataHttpTransport.RequestGroup();
    private Future<?> task;
+   private final long queuedAtNanos = System.nanoTime();
 
    public RemoteImageTexture(String url) {
       this(MediaUrlResolver.candidates(url), DEFAULT_TARGET_DIMENSION);
@@ -110,6 +116,7 @@ public final class RemoteImageTexture implements AutoCloseable {
                this.location = id;
             } catch (RuntimeException | Error failure) {
                if (created != null) created.close(); else pending.close();
+               TellusMinimap.LOGGER.warn("Failed encyclopedia texture upload", failure);
                this.failed = true;
             }
          }
@@ -118,18 +125,20 @@ public final class RemoteImageTexture implements AutoCloseable {
    }
 
    private void download() {
+      long startedAt = System.nanoTime();
       long generation = this.requests.generation();
       Exception lastFailure = null;
       for (String candidate : this.urls) {
          if (this.closed || Thread.currentThread().isInterrupted()) return;
          NativeImage decoded = null;
          try {
+            long candidateStartedAt = System.nanoTime();
             byte[] encoded = cachedBytes(candidate);
+            boolean cacheHit = encoded != null;
             if (encoded == null) encoded = this.downloadBytes(candidate, generation);
+            long downloadedAt = System.nanoTime();
             if (this.closed || Thread.currentThread().isInterrupted()) return;
-            try (ByteArrayInputStream input = new ByteArrayInputStream(encoded)) {
-               decoded = NativeImage.read(input);
-            }
+            decoded = decodeImage(encoded);
             int width = decoded.getWidth();
             int height = decoded.getHeight();
             long pixels = (long)width * height;
@@ -159,6 +168,16 @@ public final class RemoteImageTexture implements AutoCloseable {
                   decoded = null;
                }
             }
+            long finishedAt = System.nanoTime();
+            if ((finishedAt - this.queuedAtNanos) / 1_000_000L >= 2000L) {
+               TellusMinimap.LOGGER.info(
+                  "Atlas slow image: host={} cache={} queueMs={} fetchMs={} decodeMs={} totalMs={} bytes={}",
+                  URI.create(candidate).getHost(), cacheHit,
+                  (startedAt - this.queuedAtNanos) / 1_000_000L,
+                  (downloadedAt - candidateStartedAt) / 1_000_000L,
+                  (finishedAt - downloadedAt) / 1_000_000L,
+                  (finishedAt - this.queuedAtNanos) / 1_000_000L, encoded.length);
+            }
             return;
          } catch (Exception error) {
             lastFailure = error;
@@ -169,9 +188,34 @@ public final class RemoteImageTexture implements AutoCloseable {
       }
       if (!this.closed) {
          this.failed = true;
-         TellusMinimap.LOGGER.debug("Failed encyclopedia image after {} transport candidate(s): {}",
-            this.urls.size(), lastFailure == null ? "unknown" : lastFailure.getMessage());
+          TellusMinimap.LOGGER.warn("Failed encyclopedia image after {} transport candidate(s): {}",
+             this.urls.size(), lastFailure == null ? "unknown" : lastFailure.getMessage());
       }
+   }
+
+   private static NativeImage decodeImage(byte[] encoded) throws IOException {
+      try {
+         return NativeImage.read(encoded);
+      } catch (IOException nativeFailure) {
+         BufferedImage decoded = ImageIO.read(new ByteArrayInputStream(encoded));
+         if (decoded == null) throw nativeFailure;
+         NativeImage image = new NativeImage(decoded.getWidth(), decoded.getHeight(), false);
+         try {
+            for (int y = 0; y < decoded.getHeight(); y++) for (int x = 0; x < decoded.getWidth(); x++) {
+               int argb = decoded.getRGB(x, y);
+               image.setPixelRGBA(x, y, argbToAbgr(argb));
+            }
+            return image;
+         } catch (RuntimeException | Error failure) {
+            image.close();
+            throw failure;
+         }
+      }
+   }
+
+   private static int argbToAbgr(int argb) {
+      return (argb & 0xFF000000) | ((argb & 0x00FF0000) >>> 16)
+         | (argb & 0x0000FF00) | ((argb & 0x000000FF) << 16);
    }
 
    private byte[] downloadBytes(String url, long generation) throws IOException {
@@ -180,17 +224,35 @@ public final class RemoteImageTexture implements AutoCloseable {
       // localhost/LAN. Provider-supplied media URLs are untrusted and must resolve exclusively
       // to public addresses so encyclopedia metadata cannot turn the client into a LAN probe.
       if (!AtlasGatewayAuth.isConfiguredAtlasOrigin(uri)) HttpSecurityPolicy.requirePublicDestination(uri);
-      DataHttpTransport.Response response = DataHttpTransport.get(
-         uri, this.requests, generation, 3200, 7000, MAX_BYTES,
-         "TellusMinimap/0.0.1 (Minecraft Mod; geographic media)",
-         AtlasGatewayAuth.headers(uri, Map.of("Accept", "image/png,image/jpeg,image/*;q=0.5"))
-      );
-      if (response.status() != 200) throw new IOException("HTTP " + response.status());
-      String type = response.header("Content-Type").toLowerCase();
-      if (!type.isBlank() && !type.startsWith("image/")) throw new IOException("unexpected image content type");
-      byte[] bytes = response.body();
-      if (bytes.length == 0) throw new IOException("empty image response");
-      return bytes;
+      IOException lastFailure = null;
+      // Try an alternate route before repeating a failed route. Keep retries for single-URL images.
+      int attempts = this.urls.size() > 1 ? 1 : MAX_TRANSPORT_ATTEMPTS;
+      for (int attempt = 1; attempt <= attempts; attempt++) {
+         try {
+            DataHttpTransport.Response response = DataHttpTransport.get(
+               uri, this.requests, generation, IMAGE_CONNECT_TIMEOUT_MS, IMAGE_READ_TIMEOUT_MS, MAX_BYTES,
+               "TellusMinimap/0.0.1 (Minecraft Mod; geographic media)",
+               AtlasGatewayAuth.headers(uri, Map.of("Accept", "image/png,image/jpeg,image/*;q=0.5"))
+            );
+            if (response.status() != 200) throw new IOException("HTTP " + response.status());
+            String type = response.header("Content-Type").toLowerCase();
+            if (!type.isBlank() && !type.startsWith("image/")) throw new IOException("unexpected image content type");
+            byte[] bytes = response.body();
+            if (bytes.length == 0) throw new IOException("empty image response");
+            return bytes;
+         } catch (IOException failure) {
+            lastFailure = failure;
+            if (attempt < attempts) {
+               try {
+                  Thread.sleep(180L * attempt);
+               } catch (InterruptedException interrupted) {
+                  Thread.currentThread().interrupt();
+                  throw new IOException("image retry interrupted", interrupted);
+               }
+            }
+         }
+      }
+      throw lastFailure == null ? new IOException("image request failed") : lastFailure;
    }
 
    private static byte[] cachedBytes(String key) {

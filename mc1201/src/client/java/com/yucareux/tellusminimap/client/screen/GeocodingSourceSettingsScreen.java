@@ -11,6 +11,10 @@ import net.minecraft.network.chat.Component;
 
 /** Place-name setup. Normal players only see routing and optional provider keys. */
 public final class GeocodingSourceSettingsScreen extends Screen {
+   // Screen.render must not blur content already drawn by this screen.
+   public void renderBackground(net.minecraft.client.gui.GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+   }
+
    private static final int ROWS = 5;
    private final Screen parent;
    private int panelX, panelY, panelWidth, panelHeight, contentTop, footerTop, rowHeight;

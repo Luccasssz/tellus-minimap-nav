@@ -4,7 +4,6 @@ pluginManagement {
         maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
         maven { name = 'UniminedKappa'; url = 'https://maven.outlands.top/releases/' }
         maven { name = 'Unimined'; url = 'https://maven.wagyourtail.xyz/releases/' }
-        maven { name = 'Forge'; url = 'https://maven.minecraftforge.net/' }
         mavenCentral()
         gradlePluginPortal()
     }
@@ -14,6 +13,9 @@ plugins {
 }
 rootProject.name = 'TellusMinimap'
 include('mc1201')
-include('mc1201-forge')
 include('mc1211')
 include('mc1211-neoforge')
+include('mc12111')
+include('mc12111-neoforge')
+include('mc262')
+include('mc262-neoforge')

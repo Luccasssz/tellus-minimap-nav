@@ -5,7 +5,7 @@
 Tellus Minimap is a map mod for Tellus.
 
 Version: `0.0.1`
-Support: Minecraft 1.20.1 Fabric / Forge and 1.21.1 Fabric / NeoForge
+Support: Minecraft 1.20.1 Fabric, 1.21.1 Fabric / NeoForge, 1.21.11 Fabric / NeoForge, and 26.2 Fabric / NeoForge
 
 ## Features
 
@@ -23,9 +23,9 @@ Video features are experimental.
 
 ## Installation
 
-Install the matching Fabric Loader + Fabric API, Forge, or NeoForge and Tellus, then place the matching mod JAR in the `mods` directory.
+Install the matching Fabric Loader + Fabric API or NeoForge and Tellus, then place the matching mod JAR in the `mods` directory.
 
-Use Java 17 for Minecraft 1.20.1 or Java 21 for 1.21.1. Build with JDK 21 and an installed JDK 17 toolchain.
+Use Java 17 for Minecraft 1.20.1, Java 21 for 1.21.1 / 1.21.11, or Java 25 for 26.2. Build with JDK 25 and the Java 17, 21, and 25 toolchains required by the targets.
 
 ## Build
 

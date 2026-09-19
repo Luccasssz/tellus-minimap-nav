@@ -1,5 +1,6 @@
 {
   "category.tellus_minimap": "Tellus Minimap",
+  "key.category.tellus_minimap.map": "Tellus Minimap",
   "command.tellus_minimap.privacy.hidden": "Your position is now hidden from Tellus Minimap player radar.",
   "command.tellus_minimap.privacy.status_hidden": "Tellus Minimap radar privacy: hidden.",
   "command.tellus_minimap.privacy.status_visible": "Tellus Minimap radar privacy: visible according to server policy.",

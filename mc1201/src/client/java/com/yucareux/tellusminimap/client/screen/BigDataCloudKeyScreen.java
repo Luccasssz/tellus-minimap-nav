@@ -14,6 +14,10 @@ import net.minecraft.network.chat.Component;
 
 /** Guided BigDataCloud server-side reverse-geocoding key setup. */
 public final class BigDataCloudKeyScreen extends Screen {
+   // Screen.render must not blur content already drawn by this screen.
+   public void renderBackground(net.minecraft.client.gui.GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+   }
+
    static final String PROPERTY = "tellusminimap.bigdatacloud.key";
    private final Screen parent;
    private EditBox keyField;

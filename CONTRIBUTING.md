@@ -12,7 +12,7 @@
 
 ## 代码
 
-- 使用 JDK 21 运行 Gradle，并准备 JDK 17 工具链。
+- 使用 JDK 25 运行 Gradle，并准备 Java 17、21、25 工具链。
 - 构建命令：`./gradlew buildMatrix`
 - 保持改动范围清晰，不提交日志、缓存、构建输出或密钥。
 - 在提交说明中写清行为变化与验证结果。
@@ -21,4 +21,4 @@
 
 For bug reports, include the Tellus Minimap, Minecraft, loader, and Fabric API versions; reproducible steps; and expected versus actual behavior. Never submit API keys, tokens, account details, private server addresses, or other sensitive data. Report security issues privately as described in [SECURITY.md](SECURITY.md).
 
-Use JDK 21 to run Gradle with a Java 17 toolchain available. Build with `./gradlew buildMatrix`. Keep changes focused and do not commit logs, caches, build output, or credentials.
+Use JDK 25 to run Gradle with the Java 17, 21, and 25 toolchains available. Build with `./gradlew buildMatrix`. Keep changes focused and do not commit logs, caches, build output, or credentials.

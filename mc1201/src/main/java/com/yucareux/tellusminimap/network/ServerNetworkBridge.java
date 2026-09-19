@@ -5,7 +5,7 @@ import com.yucareux.tellusminimap.common.network.WorldInfoData;
 import java.util.Objects;
 import net.minecraft.server.level.ServerPlayer;
 
-/** Minecraft-facing, loader-neutral server transport installed by Fabric/Forge/NeoForge adapters. */
+/** Minecraft-facing, loader-neutral server transport installed by Fabric/NeoForge adapters. */
 public final class ServerNetworkBridge {
    public interface Transport {
       boolean canSendWorldInfo(ServerPlayer player);

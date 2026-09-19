@@ -1,0 +1,76 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.16.1'
+    id 'maven-publish'
+}
+
+base { archivesName = "${rootProject.archives_base_name}-fabric-26.2" }
+
+loom {
+    splitEnvironmentSourceSets()
+    mods {
+        tellus_minimap {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+}
+
+sourceSets {
+    main {
+        java {
+            setSrcDirs([
+                rootProject.file('common/src/main/java'),
+                rootProject.file('mc1201/src/main/java'),
+                project.file('src/main/java')
+            ])
+            exclude 'com/yucareux/tellusminimap/network/PlayerPositionsPayload.java'
+            exclude 'com/yucareux/tellusminimap/network/TeleportPayload.java'
+            exclude 'com/yucareux/tellusminimap/network/WorldInfoPayload.java'
+            exclude 'com/yucareux/tellusminimap/platform/fabric/**'
+            exclude { element ->
+                element.file == rootProject.file('mc1201/src/main/java/com/yucareux/tellusminimap/compat/ServerMinecraftCompat.java')
+                    || element.file == rootProject.file('mc1201/src/main/java/com/yucareux/tellusminimap/TellusMinimap.java')
+                    || element.file == rootProject.file('mc1201/src/main/java/com/yucareux/tellusminimap/player/RadarPrivacy.java')
+            }
+        }
+        resources.setSrcDirs([rootProject.file('shared/src/main/resources'), project.file('src/main/resources')])
+    }
+    client {
+        java {
+            setSrcDirs([
+                rootProject.file('mc1201/src/client/java'),
+                rootProject.file('shared/mc262/src/client/java'),
+                project.file('src/client/java')
+            ])
+            exclude 'com/yucareux/tellusminimap/TellusMinimapClient.java'
+            exclude { element ->
+                def overlay = rootProject.file('shared/mc262/src/client/java/' + element.relativePath.pathString)
+                overlay.isFile() && element.file != overlay
+            }
+        }
+    }
+}
+
+dependencies {
+    minecraft 'com.mojang:minecraft:26.2'
+    implementation 'net.fabricmc:fabric-loader:0.19.3'
+    implementation 'net.fabricmc.fabric-api:fabric-api:0.152.1+26.2'
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand version: inputs.properties.version }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 25
+    options.compilerArgs += ['-Xmaxerrs', '500']
+}
+
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(25) }
+    withSourcesJar()
+}
+
+jar { from(rootProject.file('LICENSE')) }

@@ -1,12 +1,14 @@
 # Compatibility
 
-## Public release 0.0.1
+## Current source support
 
-Tellus Minimap `0.0.1` supports:
+The current source tree supports seven targets:
 
 - Minecraft 1.20.1 with Java 17
 - Minecraft 1.21.1 with Java 21
-- Fabric Loader with the matching Fabric API, Forge, or NeoForge
+- Minecraft 1.21.11 with Java 21
+- Minecraft 26.2 with Java 25
+- Fabric Loader with the matching Fabric API, or NeoForge
 - Tellus recommended
 
 Use the JAR matching both the installed Minecraft version and mod loader.
