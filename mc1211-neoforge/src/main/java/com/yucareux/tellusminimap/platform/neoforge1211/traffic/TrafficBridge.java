@@ -168,6 +168,8 @@ public final class TrafficBridge {
         List<TrafficRoads.Tile> selection = List.of();
         final Map<Long, Paths> pathCache = new LinkedHashMap<>();
         final List<List<TrafficRoads.Pose>> poses = List.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+        final List<TrafficRoads.PoseBudget> budgets = java.util.Arrays.stream(TrafficRoads.POSE_BUDGET)
+            .mapToObj(TrafficRoads.PoseBudget::new).toList();
         final it.unimi.dsi.fastutil.longs.LongOpenHashSet emitted = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
         CompletableFuture<Compiled> building;
 
@@ -281,7 +283,16 @@ public final class TrafficBridge {
             double min = band == 0 ? nearRange() : band == 1 ? 1536 : 4096;
             double max = Math.min(range, band == 0 ? 1536 : band == 1 ? 4096 : TrafficRoads.MAX_DISTANCE);
             if (max <= min) return;
-            for (var entry : pathCache.values()) {
+            var budget = budgets.get(band);
+            budget.reset();
+            tileLoop: for (var entry : pathCache.values()) {
+                double x0 = (double)entry.tile.tileX() * RoadTile.SIZE - cx, z0 = (double)entry.tile.tileZ() * RoadTile.SIZE - cz;
+                double x1 = x0 + RoadTile.SIZE, z1 = z0 + RoadTile.SIZE;
+                double closest = Math.hypot(Math.max(0, Math.max(x0, -x1)), Math.max(0, Math.max(z0, -z1)));
+                double farthest = Math.hypot(Math.max(Math.abs(x0), Math.abs(x1)), Math.max(Math.abs(z0), Math.abs(z1)));
+                if (closest > max || farthest <= min) continue;
+                int firstSlice = TrafficRoads.radialSlice(band + 1, closest, range);
+                if (firstSlice == TrafficRoads.radialSlice(band + 1, farthest, range) && !budget.wants(firstSlice)) continue;
                 for (var path : entry.paths) {
                     double center = Math.hypot(path.centerX - cx, path.centerZ - cz);
                     // A clipped segment is entirely inside its 512-block tile.
@@ -293,13 +304,13 @@ public final class TrafficBridge {
                         var p = path.sample(i, seconds, left);
                         if (p == null) continue;
                         double distance = Math.hypot(p.x() - cx, p.z() - cz);
-                        if (TrafficRoads.distantRange(distance, min, max) && Double.isFinite(DhCoverage.surface(p))) {
-                            out.add(p);
-                            if (out.size() >= TrafficRoads.POSE_BUDGET[band]) return;
-                        }
+                        if (!TrafficRoads.distantRange(distance, min, max)) continue;
+                        int slice = TrafficRoads.radialSlice(band + 1, distance, range);
+                        if (budget.wants(slice) && Double.isFinite(DhCoverage.surface(p)) && budget.add(slice, p)) break tileLoop;
                     }
                 }
             }
+            budget.finish(out);
         }
     }
 }

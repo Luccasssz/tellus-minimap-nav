@@ -16,7 +16,7 @@ final class TrafficRoads {
     static final int[] UPDATE_TICKS = {1, 3, 6};
     record Profile(double speed, double perKm) {}
     record Pose(double x, double y, double z, double fx, double fz, double slope, long seed, int maxDetail, boolean mainRoad) {}
-    record Tile(int x, int z, int tier, double priority) {}
+    record Tile(int x, int z, int tier, int slice, double priority) {}
     private static final Profile HIGHWAY = new Profile(25, 12), ARTERIAL = new Profile(16, 14),
         STREET = new Profile(9, 8), SERVICE = new Profile(6, 4);
 
@@ -55,12 +55,81 @@ final class TrafficRoads {
                 double alignment = (lookX * ox + lookZ * oz) / Math.max(1, dist);
                 // A separate quota lets the outer bands appear even in a dense inner ring.
                 double priority = near ? dist : dist + (1 - alignment) * (tier == 3 ? 6500 : 1800);
-                candidates.add(new Tile(x, z, tier, priority));
+                candidates.add(new Tile(x, z, tier, radialSlice(tier, dist, range), priority));
             }
         }
         candidates.sort(Comparator.comparingInt(Tile::tier).thenComparingDouble(Tile::priority));
+        return distribute(candidates);
+    }
+
+    static int radialSlice(int tier, double distance, int range) {
+        if (tier == 0) return 0;
+        double start = tier == 1 ? 0 : tier == 2 ? 1536 : 4096;
+        double end = Math.min(range, tier == 1 ? 1536 : tier == 2 ? 4096 : MAX_DISTANCE);
+        if (tier == 2 && end > 3500) {
+            return distance > 3500 ? 3 : Math.clamp((int)((distance - start) * 3 / (3500 - start)), 0, 2);
+        }
+        return Math.clamp((int)((distance - start) * 4 / Math.max(1, end - start)), 0, 3);
+    }
+
+    /** Keep a few tiles from every populated distance slice; sparse slices donate their unused slots. */
+    static List<Tile> distribute(List<Tile> candidates) {
+        var result = new ArrayList<Tile>();
         int[] used = new int[4];
-        return candidates.stream().filter(t -> used[t.tier()]++ < TILE_BUDGET[t.tier()]).toList();
+        int[][] slices = new int[4][4];
+        for (Tile tile : candidates) {
+            int tier = tile.tier();
+            int allowance = tier == 0 ? TILE_BUDGET[tier] : TILE_BUDGET[tier] / 4;
+            if (slices[tier][tile.slice()] < allowance) {
+                slices[tier][tile.slice()]++;
+                used[tier]++;
+                result.add(tile);
+            }
+        }
+        for (Tile tile : candidates) {
+            if (used[tile.tier()] < TILE_BUDGET[tile.tier()] && !result.contains(tile)) {
+                used[tile.tier()]++;
+                result.add(tile);
+            }
+        }
+        return result;
+    }
+
+    /** Reserve space for every distance slice, with a single bounded overflow shared by sparse slices. */
+    static final class PoseBudget {
+        final int capacity;
+        final int[] counts = new int[4];
+        final ArrayList<Pose> reserved;
+        final ArrayList<Pose> overflow;
+
+        PoseBudget(int capacity) {
+            this.capacity = capacity;
+            reserved = new ArrayList<>(capacity);
+            overflow = new ArrayList<>(capacity);
+        }
+
+        void reset() {
+            Arrays.fill(counts, 0);
+            reserved.clear();
+            overflow.clear();
+        }
+
+        boolean wants(int slice) { return counts[slice] < capacity / 4 || overflow.size() < capacity; }
+
+        boolean add(int slice, Pose pose) {
+            if (counts[slice] < capacity / 4) {
+                reserved.add(pose);
+                counts[slice]++;
+            } else if (overflow.size() < capacity) {
+                overflow.add(pose);
+            }
+            return reserved.size() == capacity;
+        }
+
+        void finish(List<Pose> output) {
+            output.addAll(reserved);
+            for (int i = 0; i < overflow.size() && output.size() < capacity; i++) output.add(overflow.get(i));
+        }
     }
 
     static final class Path {

@@ -18,9 +18,23 @@ public final class DhCoverage {
     private static boolean failed;
     private static Access access;
     private static Set<Long> tiles = Set.of();
-    private static Map<Integer, Map<Long, DhRoadSurface>> levels = Map.of();
+    private static Map<Integer, Map<Long, Visible>> levels = Map.of();
 
-    private record Access(Field level, Method wrapper, Method minecraftLevel, Method enabled, Field buffer, Field position,
+    private record Visible(Object section, DhRoadSurface buffer) {
+        char[] tops() {
+            try {
+                if (access.enabled.getBoolean(section) && access.buffer.get(section) == buffer) {
+                    return buffer.tellusMinimap$roadTops();
+                }
+            } catch (IllegalAccessException e) {
+                if (!failed) TrafficBridge.LOG.warn("Cannot revalidate the active DH mesh", e);
+                failed = true;
+            }
+            return null;
+        }
+    }
+
+    private record Access(Field level, Method wrapper, Method minecraftLevel, Field enabled, Field buffer, Field position,
                           Method detail, Method sectionX, Method sectionZ, Field diameter) {
         static Access resolve(Class<?> tree) throws ReflectiveOperationException {
             String root = "com.seibel.distanthorizons.";
@@ -29,7 +43,7 @@ public final class DhCoverage {
             Class<?> level = Class.forName(root + "core.level.IDhClientLevel");
             Class<?> wrapper = Class.forName(root + "core.wrapperInterfaces.world.IClientLevelWrapper");
             return new Access(Traffic075.field(tree, "level"), level.getMethod("getClientLevelWrapper"),
-                wrapper.getMethod("getWrappedMcObject"), section.getMethod("getRenderingEnabled"),
+                wrapper.getMethod("getWrappedMcObject"), Traffic075.field(section, "renderingEnabled"),
                 section.getField("renderBufferContainer"), section.getField("pos"),
                 pos.getMethod("getDetailLevel", long.class), pos.getMethod("getX", long.class),
                 pos.getMethod("getZ", long.class), tree.getField("blockRenderDistanceDiameter"));
@@ -46,7 +60,7 @@ public final class DhCoverage {
             if (access == null) access = Access.resolve(tree.getClass());
             Object wrapper = access.wrapper.invoke(access.level.get(tree));
             if (wrapper == null || access.minecraftLevel.invoke(wrapper) != mc.level) return;
-            Map<Integer, Map<Long, DhRoadSurface>> coverage = new HashMap<>();
+            Map<Integer, Map<Long, Visible>> coverage = new HashMap<>();
             Set<Long> touched = new HashSet<>();
             var camera = mc.gameRenderer.getMainCamera().getPosition();
             int tx = Math.floorDiv((int)Math.floor(camera.x), 512), tz = Math.floorDiv((int)Math.floor(camera.z), 512);
@@ -54,7 +68,7 @@ public final class DhCoverage {
             for (Object s : sections) {
                 // DH's render-list pass requires an enabled section and a non-null buffer.
                 // In partially generated sections each missing road column is independently suppressed.
-                if (!((boolean)access.enabled.invoke(s)) || !(access.buffer.get(s) instanceof DhRoadSurface roads)) continue;
+                if (!access.enabled.getBoolean(s) || !(access.buffer.get(s) instanceof DhRoadSurface roads)) continue;
                 char[] tops = roads.tellusMinimap$roadTops();
                 if (tops == null || tops.length != 4096) continue;
                 long pos = access.position.getLong(s);
@@ -65,7 +79,7 @@ public final class DhCoverage {
                 int x0 = Math.max(tx - extent, (int)(bx >> 9)), x1 = Math.min(tx + extent, (int)((bx + width - 1) >> 9));
                 int z0 = Math.max(tz - extent, (int)(bz >> 9)), z1 = Math.min(tz + extent, (int)((bz + width - 1) >> 9));
                 for (int i = x0; i <= x1; i++) for (int j = z0; j <= z1; j++) touched.add(key(i, j));
-                coverage.computeIfAbsent(shift, ignored -> new HashMap<>()).put(key(x, z), roads);
+                coverage.computeIfAbsent(shift, ignored -> new HashMap<>()).put(key(x, z), new Visible(s, roads));
             }
             levels = coverage;
             tiles = touched;
@@ -89,7 +103,7 @@ public final class DhCoverage {
             int shift = entry.getKey();
             var buffer = entry.getValue().get(key(bx >> shift, bz >> shift));
             if (buffer == null) continue;
-            char[] tops = buffer.tellusMinimap$roadTops();
+            char[] tops = buffer.tops();
             if (tops == null || tops.length != 4096) continue;
             double y = surface(tops, shift, bx, bz, Minecraft.getInstance().level.getMinBuildHeight(),
                 p.maxDetail(), p.mainRoad(), p.y());
@@ -111,7 +125,7 @@ public final class DhCoverage {
     }
 
     static int radius() {
-        return world == Minecraft.getInstance().level && System.nanoTime() - sampled <= STALE_NS ? radius : 0;
+        return !failed && world == Minecraft.getInstance().level && System.nanoTime() - sampled <= STALE_NS ? radius : 0;
     }
 
     static void clear() { world = null; sampled = 0; radius = 0; levels = Map.of(); tiles = Set.of(); }
