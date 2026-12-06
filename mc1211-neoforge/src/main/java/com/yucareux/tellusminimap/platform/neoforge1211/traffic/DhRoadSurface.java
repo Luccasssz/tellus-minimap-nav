@@ -1,5 +1,6 @@
 package com.yucareux.tellusminimap.platform.neoforge1211.traffic;
 
+import com.yucareux.tellusminimap.client.geo.ClientGeoState;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
@@ -12,13 +13,14 @@ import net.minecraft.world.level.block.state.BlockState;
  * Zero means missing, covered or a different material. Other heights are relative to the level minimum + 1. */
 public interface DhRoadSurface {
     char[] tellusMinimap$roadTops();
+    void tellusMinimap$installTops(char[] tops);
 
     final class Reader {
         private static final char[] EMPTY = new char[0];
         private static volatile Reader reader;
         private static volatile boolean failed;
         private final Field columns, palette;
-        private final Method size, block, unwrap;
+        private final Method size, block, isAir, unwrap;
         private final MethodHandle id, bottom, height;
 
         private Reader() throws ReflectiveOperationException {
@@ -28,6 +30,7 @@ public interface DhRoadSurface {
             palette = source.getField("mapping");
             size = palette.getType().getMethod("size");
             block = palette.getType().getMethod("getBlockStateWrapper", int.class);
+            isAir = block.getReturnType().getMethod("isAir");
             unwrap = block.getReturnType().getMethod("getWrappedMcObject");
             Class<?> util = Class.forName(root + "core.util.FullDataPointUtil");
             var lookup = MethodHandles.publicLookup();
@@ -37,7 +40,7 @@ public interface DhRoadSurface {
         }
 
         public static char[] capture(Object source) {
-            if (source == null || failed || !TrafficBridge.supportsRoadColumns()) return EMPTY;
+            if (source == null || failed || !ClientGeoState.isTellusWorld() || !TrafficBridge.supportsRoadColumns()) return EMPTY;
             try {
                 Reader access = reader;
                 if (access == null) reader = access = new Reader();
@@ -56,10 +59,12 @@ public interface DhRoadSurface {
             byte[] materials = new byte[count]; // 0 opaque/other, 1 air, 2 Tellus road material
             boolean hasRoadMaterial = false;
             for (int i = 0; i < count; i++) {
-                Object wrapped = unwrap.invoke(block.invoke(mapping, i));
+                Object wrapper = block.invoke(mapping, i);
+                // DH's AIR singleton has no wrapped Minecraft block state.
+                if ((boolean)isAir.invoke(wrapper)) { materials[i] = 1; continue; }
+                Object wrapped = unwrap.invoke(wrapper);
                 if (!(wrapped instanceof BlockState state)) continue;
-                if (state.isAir()) materials[i] = 1;
-                else if (state.is(Blocks.GRAY_CONCRETE) || state.is(Blocks.WHITE_CONCRETE)
+                if (state.is(Blocks.GRAY_CONCRETE) || state.is(Blocks.WHITE_CONCRETE)
                         || state.is(Blocks.SMOOTH_STONE) || state.is(Blocks.GRAVEL) || state.is(Blocks.DIRT_PATH)) {
                     materials[i] = 2;
                     hasRoadMaterial = true;

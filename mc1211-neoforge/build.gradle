@@ -19,6 +19,7 @@ repositories { mavenCentral() }
 
 neoForge {
     version = neoForgeVersion
+    addModdingDependenciesTo(sourceSets.test)
     runs {
         client { client() }
         server {
@@ -69,7 +70,7 @@ java {
 
 jar { from(rootProject.file('LICENSE')) { rename { "${it}_${project.base.archivesName.get()}" } } }
 
-// These integration regressions also run against a plain JDK, without a Minecraft client.
+// Run the standalone regression entry points without starting a Minecraft client.
 fileTree('src/test/java').matching { include '**/*Checks.java' }.each { source ->
     def relative = file('src/test/java').toPath().relativize(source.toPath()).toString()
     def qualifiedName = relative.replace(File.separator, '.').replaceFirst(/\.java$/, '')

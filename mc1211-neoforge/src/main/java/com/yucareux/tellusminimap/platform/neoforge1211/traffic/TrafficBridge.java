@@ -144,6 +144,10 @@ public final class TrafficBridge {
                     double surface = DhCoverage.surface(p);
                     if (Double.isFinite(surface) && emitted.add(p.seed())) {
                         api.drawDistant(sink, p, surface, distance);
+                        if (distance > 3500 && !session.reportedFar) {
+                            session.reportedFar = true;
+                            LOG.info("Submitted a Tellus traffic vehicle on the DH road surface at {} blocks", Math.round(distance));
+                        }
                     }
                 }
             }
@@ -159,6 +163,7 @@ public final class TrafficBridge {
         final ClientLevel world;
         Object installed, roadStandard;
         int ticks;
+        boolean reportedNear, reportedFar;
         List<Road> nearRoads = List.of();
         List<TrafficRoads.Tile> selection = List.of();
         final Map<Long, Paths> pathCache = new LinkedHashMap<>();
@@ -182,6 +187,10 @@ public final class TrafficBridge {
                 nearRoads = result.roads;
                 roadStandard = result.standard;
                 api.currentNetwork.set(client, installed);
+                if (!reportedNear && !nearRoads.isEmpty()) {
+                    reportedNear = true;
+                    LOG.info("Installed {} generated Tellus roads into Distant Traffic 0.7.5", nearRoads.size());
+                }
                 building = null;
             }
             Object options = api.options.get(client);

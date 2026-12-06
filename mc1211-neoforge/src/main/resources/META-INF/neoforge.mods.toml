@@ -34,3 +34,4 @@ side="BOTH"
 
 [[mixins]]
 config="tellus_minimap.traffic.mixins.json"
+requiredMods=["heishan_traffic"]
