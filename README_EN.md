@@ -27,6 +27,10 @@ Install the matching Fabric Loader + Fabric API or NeoForge and Tellus, then pla
 
 Use Java 17 for Minecraft 1.20.1, Java 21 for 1.21.1 / 1.21.11, or Java 25 for 26.2. Build with JDK 25 and the Java 17, 21, and 25 toolchains required by the targets.
 
+## NeoForge 1.21.1 roads and traffic
+
+This fork adds road routing for Tellus and an optional bridge to Heishan Traffic 0.7.5. See the [integration notes](docs/ROAD_INTEGRATION.md) for setup and verification.
+
 ## Build
 
 ```bash

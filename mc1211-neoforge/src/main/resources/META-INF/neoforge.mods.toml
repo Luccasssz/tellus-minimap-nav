@@ -31,3 +31,6 @@ type="optional"
 versionRange="[0,)"
 ordering="AFTER"
 side="BOTH"
+
+[[mixins]]
+config="tellus_minimap.traffic.mixins.json"

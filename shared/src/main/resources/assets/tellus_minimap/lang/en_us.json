@@ -1,4 +1,10 @@
 {
+  "gui.tellus_minimap.road_route.loading": "Loading roads along the route…",
+  "gui.tellus_minimap.road_route.incomplete": "Some road data is missing · retrying",
+  "gui.tellus_minimap.road_route.out_of_range": "Destination is outside the local road map",
+  "gui.tellus_minimap.road_route.no_route": "No connected road within reach",
+  "gui.tellus_minimap.road_route.found": "Driving route · %s blocks",
+  "gui.tellus_minimap.road_route.error": "Road route unavailable",
   "category.tellus_minimap": "Tellus Minimap",
   "key.category.tellus_minimap.map": "Tellus Minimap",
   "command.tellus_minimap.privacy.hidden": "Your position is now hidden from Tellus Minimap player radar.",

@@ -1,4 +1,10 @@
 {
+  "gui.tellus_minimap.road_route.loading": "正在加载沿途道路…",
+  "gui.tellus_minimap.road_route.incomplete": "沿途路网数据不完整，正在重试",
+  "gui.tellus_minimap.road_route.out_of_range": "目的地超出本地路网范围",
+  "gui.tellus_minimap.road_route.no_route": "附近没有可连通的道路",
+  "gui.tellus_minimap.road_route.found": "驾车路线 · %s 格",
+  "gui.tellus_minimap.road_route.error": "道路路线暂不可用",
   "category.tellus_minimap": "Tellus 小地图",
   "key.category.tellus_minimap.map": "Tellus 小地图",
   "command.tellus_minimap.privacy.hidden": "你的位置现已从 Tellus Minimap 玩家雷达中隐藏。",
