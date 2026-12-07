@@ -11,7 +11,13 @@ import com.yucareux.tellusminimap.platform.neoforge1211.network.NeoForgeTeleport
 import com.yucareux.tellusminimap.platform.neoforge1211.network.NeoForgeWorldInfoPayload;
 import com.yucareux.tellusminimap.server.TellusMinimapServerRuntime;
 import com.yucareux.tellusminimap.server.command.RadarPrivacyCommand;
+import com.yucareux.tellusminimap.common.road.ClientRoadTiles;
+import com.yucareux.tellusminimap.platform.neoforge1211.network.RoadPagePayload;
+import com.yucareux.tellusminimap.platform.neoforge1211.network.RoadRequestPayload;
+import com.yucareux.tellusminimap.platform.neoforge1211.road.ServerRoadTiles;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLPaths;
@@ -55,6 +61,12 @@ public final class TellusMinimapNeoForge1211 {
         NeoForge.EVENT_BUS.addListener(TellusMinimapNeoForge1211::playerDisconnected);
         NeoForge.EVENT_BUS.addListener(TellusMinimapNeoForge1211::playerChangedDimension);
         NeoForge.EVENT_BUS.addListener(TellusMinimapNeoForge1211::playerRespawned);
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.Clone event) -> {
+            if (event.getOriginal() instanceof ServerPlayer old) ServerRoadTiles.forget(old);
+        });
+        NeoForge.EVENT_BUS.addListener((LevelEvent.Unload event) -> {
+            if (event.getLevel() instanceof ServerLevel level) ServerRoadTiles.unload(level);
+        });
         TellusMinimap.LOGGER.info("Tellus Minimap initialized on Minecraft 1.21.1 NeoForge.");
     }
 
@@ -68,6 +80,12 @@ public final class TellusMinimapNeoForge1211 {
             (payload, context) -> ClientInboundBridge.worldInfo(payload.data()));
         registrar.playToClient(NeoForgePlayerPositionsPayload.TYPE, NeoForgePlayerPositionsPayload.CODEC,
             (payload, context) -> ClientInboundBridge.playerPositions(payload.data()));
+        PayloadRegistrar roads = event.registrar("roads-1").optional();
+        roads.playToServer(RoadRequestPayload.TYPE, RoadRequestPayload.CODEC, (payload, context) -> {
+            if (context.player() instanceof ServerPlayer player) ServerRoadTiles.request(player, payload);
+        });
+        roads.playToClient(RoadPagePayload.TYPE, RoadPagePayload.CODEC, (payload, context) ->
+            ClientRoadTiles.receive(payload.token(), payload.x(), payload.z(), payload.page()));
         registrar.playToServer(NeoForgeTeleportPayload.TYPE, NeoForgeTeleportPayload.CODEC,
             TellusMinimapNeoForge1211::handleTeleport);
     }
@@ -80,18 +98,33 @@ public final class TellusMinimapNeoForge1211 {
 
     private static void registerCommands(RegisterCommandsEvent event) { RadarPrivacyCommand.register(event.getDispatcher()); }
     private static void serverStarted(ServerStartedEvent event) { TellusMinimapServerRuntime.serverStarted(); }
-    private static void serverStopping(ServerStoppingEvent event) { TellusMinimapServerRuntime.serverStopping(); }
-    private static void serverTick(ServerTickEvent.Post event) { TellusMinimapServerRuntime.endServerTick(event.getServer()); }
+    private static void serverStopping(ServerStoppingEvent event) {
+        ServerRoadTiles.stop();
+        TellusMinimapServerRuntime.serverStopping();
+    }
+    private static void serverTick(ServerTickEvent.Post event) {
+        TellusMinimapServerRuntime.endServerTick(event.getServer());
+        ServerRoadTiles.tick();
+    }
     private static void playerJoined(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) TellusMinimapServerRuntime.playerJoined(player);
     }
     private static void playerDisconnected(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) TellusMinimapServerRuntime.playerDisconnected(player);
+        if (event.getEntity() instanceof ServerPlayer player) {
+            ServerRoadTiles.forget(player);
+            TellusMinimapServerRuntime.playerDisconnected(player);
+        }
     }
     private static void playerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) TellusMinimapServerRuntime.playerWorldChanged(player);
+        if (event.getEntity() instanceof ServerPlayer player) {
+            ServerRoadTiles.forget(player);
+            TellusMinimapServerRuntime.playerWorldChanged(player);
+        }
     }
     private static void playerRespawned(PlayerEvent.PlayerRespawnEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) TellusMinimapServerRuntime.playerRespawned(player);
+        if (event.getEntity() instanceof ServerPlayer player) {
+            ServerRoadTiles.forget(player);
+            TellusMinimapServerRuntime.playerRespawned(player);
+        }
     }
 }

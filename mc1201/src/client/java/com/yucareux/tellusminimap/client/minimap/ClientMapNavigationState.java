@@ -26,14 +26,17 @@ public final class ClientMapNavigationState {
 
    public static void setNavigationTarget(double latitude, double longitude, String preferredTitle) {
       if (!Double.isFinite(latitude) || !Double.isFinite(longitude)) return;
+      if (navigationTarget == null || navigationTarget.latitude() != latitude || navigationTarget.longitude() != longitude) ClientRoadNavigation.reset();
       navigationTarget = new GeoMarker(latitude, longitude, Kind.TARGET, preferredTitle);
    }
 
    public static void clearNavigationTarget() {
+      ClientRoadNavigation.reset();
       navigationTarget = null;
    }
 
    public static void onClientTick(Minecraft minecraft) {
+      ClientRoadNavigation.tick(minecraft, navigationTarget);
       if (minecraft == null || minecraft.player == null || !ClientGeoState.isTellusWorld()) {
          wasDead = false;
          return;
@@ -47,6 +50,7 @@ public final class ClientMapNavigationState {
    }
 
    public static void clearSession() {
+      ClientRoadNavigation.reset();
       navigationTarget = null;
       deathMarker = null;
       wasDead = false;

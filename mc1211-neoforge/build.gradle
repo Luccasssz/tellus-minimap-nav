@@ -11,13 +11,15 @@ def javaVersion = 21
 def sharedMain = rootProject.file('mc1201/src/main/java')
 def sharedClient = rootProject.file('mc1201/src/client/java')
 
-base { archivesName = "${rootProject.archives_base_name}-neoforge-${minecraftVersion}" }
+version = "${rootProject.mod_version}-nav.2"
+base { archivesName = "${rootProject.archives_base_name}-nav-neoforge-${minecraftVersion}" }
 tasks.withType(AbstractArchiveTask).configureEach { archiveVersion.set('') }
 
 repositories { mavenCentral() }
 
 neoForge {
     version = neoForgeVersion
+    addModdingDependenciesTo(sourceSets.test)
     runs {
         client { client() }
         server {
@@ -67,3 +69,18 @@ java {
 }
 
 jar { from(rootProject.file('LICENSE')) { rename { "${it}_${project.base.archivesName.get()}" } } }
+
+// Run the standalone regression entry points without starting a Minecraft client.
+fileTree('src/test/java').matching { include '**/*Checks.java' }.each { source ->
+    def relative = file('src/test/java').toPath().relativize(source.toPath()).toString()
+    def qualifiedName = relative.replace(File.separator, '.').replaceFirst(/\.java$/, '')
+    def runChecks = tasks.register("run${source.name - '.java'}", JavaExec) {
+        group = 'verification'
+        dependsOn tasks.named('testClasses')
+        classpath = sourceSets.test.runtimeClasspath
+        mainClass = qualifiedName
+        javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(javaVersion) }
+    }
+    tasks.named('check') { dependsOn runChecks }
+}
+tasks.named('test') { failOnNoDiscoveredTests = false }

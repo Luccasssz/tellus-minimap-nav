@@ -27,6 +27,23 @@ public class SlippyMapWidget extends AbstractWidget {
    private int attributionRightPadding;
    private int scaleBarBottomPadding;
    private boolean showChrome = true;
+   private RoadMapLayer roadLayer;
+
+   public void enableRoadLayer() {
+      roadLayer = new RoadMapLayer();
+   }
+
+   public static void drawRoadLayer(GuiGraphics graphics, SlippyMap map, RoadMapLayer layer, int scale, float opacity) {
+      if (!com.yucareux.tellusminimap.common.road.ClientRoadTiles.available()) return;
+      // GuiGraphics.fill otherwise flushes a separate GPU batch for every road segment.
+      graphics.drawManaged(() -> layer.draw(map, scale, opacity, (x, y, dx, dy, color, width) -> {
+         graphics.pose().pushPose();
+         graphics.pose().translate(x, y, 0);
+         graphics.pose().mulPose(com.mojang.math.Axis.ZP.rotation((float)Math.atan2(dy, dx)));
+         graphics.fill(0, -width / 2, (int)Math.ceil(Math.hypot(dx, dy)), (width + 1) / 2, color);
+         graphics.pose().popPose();
+      }));
+   }
 
    public SlippyMapWidget(int x, int y, int width, int height) {
       this(x, y, width, height, null);
@@ -127,6 +144,7 @@ public class SlippyMapWidget extends AbstractWidget {
       graphics.pose().pushPose();
       graphics.pose().translate(this.getX(), this.getY(), 0.0F);
 
+      if (this.roadLayer != null) drawRoadLayer(graphics, this.map, this.roadLayer, scaleFactor, 1.0F);
       for (MapComponent component : this.components) {
          component.onDrawMap(this.map, graphics, mouseX, mouseY, mouse);
       }

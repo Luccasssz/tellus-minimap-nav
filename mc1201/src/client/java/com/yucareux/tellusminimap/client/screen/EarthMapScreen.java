@@ -11,6 +11,8 @@ import com.yucareux.tellusminimap.client.map.ClientMapSourceState;
 import com.yucareux.tellusminimap.client.map.ClientMapViewState;
 import com.yucareux.tellusminimap.client.map.MapTileProvider;
 import com.yucareux.tellusminimap.client.minimap.ClientMapNavigationState;
+import com.yucareux.tellusminimap.client.minimap.ClientRoadNavigation;
+import com.yucareux.tellusminimap.common.road.ClientRoadTiles;
 import com.yucareux.tellusminimap.client.minimap.ClientMinimapState;
 import com.yucareux.tellusminimap.client.minimap.TellusMinimapSettings;
 import com.yucareux.tellusminimap.client.ui.TellusButton;
@@ -109,6 +111,7 @@ public final class EarthMapScreen extends Screen {
         MapTileProvider provider = ClientMapSourceState.resolve();
         // Full-canvas map. A four-pixel internal tile safety inset remains inside SlippyMapWidget.
         this.mapWidget = new SlippyMapWidget(0, 0, Math.max(1, this.width), Math.max(1, this.height), provider);
+        this.mapWidget.enableRoadLayer();
         this.playerMarker = new PlayerPositionMapComponent(new SlippyMapPoint(this.initialLatitude, this.initialLongitude));
         ClientMapNavigationState.GeoMarker savedTarget = ClientMapNavigationState.navigationTarget();
         this.targetMarker = new MarkerMapComponent(savedTarget == null ? null : new SlippyMapPoint(savedTarget.latitude(), savedTarget.longitude()))
@@ -175,6 +178,11 @@ public final class EarthMapScreen extends Screen {
         this.updateContextualControls();
         this.updateMapSafeAreas();
         this.setInitialFocus(this.searchWidget);
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return !ClientRoadTiles.available() && super.isPauseScreen();
     }
 
     @Override
@@ -486,6 +494,11 @@ public final class EarthMapScreen extends Screen {
         graphics.drawString(this.font, this.fitText(titleText, this.targetPanelWidth - 18 - closeReserve), left, panelY + 7, TellusUi.alpha(TellusUi.TEXT, visibility), false);
         graphics.drawString(this.font, this.fitText(secondary, this.targetPanelWidth - 18 - closeReserve), left, panelY + 19, TellusUi.alpha(TellusUi.SECONDARY, visibility), false);
 
+        Component route = ClientRoadNavigation.description();
+        if (route != null) {
+            graphics.drawString(this.font, this.fitText(route.getString(), this.targetPanelWidth - 18),
+                left, panelY + 42, TellusUi.alpha(TellusUi.TEXT, visibility), false);
+        }
         int infoY = panelY + 31;
         if (place.isBlank()) {
             TellusUi.spinner(graphics, left + 3, infoY + 4, 3, TellusUi.SECONDARY, visibility);
@@ -571,10 +584,11 @@ public final class EarthMapScreen extends Screen {
 
     private void layoutTargetPanel() {
         int edge = TellusMetrics.MAP_EDGE;
+        int routeHeight = ClientRoadTiles.available() ? 12 : 0;
         if (this.width < TellusMetrics.BREAKPOINT_FLOATING) {
             this.targetLayout = TargetLayout.BOTTOM_SHEET;
             this.targetPanelWidth = Math.max(180, this.width - edge * 2);
-            this.targetPanelHeight = TellusMetrics.TARGET_SHEET_HEIGHT;
+            this.targetPanelHeight = TellusMetrics.TARGET_SHEET_HEIGHT + routeHeight;
             this.targetPanelX = edge;
             this.targetPanelY = this.height - this.targetPanelHeight - edge;
         } else {
@@ -582,7 +596,7 @@ public final class EarthMapScreen extends Screen {
             // remains the primary visual surface; details belong in the encyclopedia screen.
             this.targetLayout = TargetLayout.FLOATING;
             this.targetPanelWidth = Math.min(TellusMetrics.TARGET_FLOATING_WIDTH, this.width - edge * 2);
-            this.targetPanelHeight = TellusMetrics.TARGET_FLOATING_HEIGHT;
+            this.targetPanelHeight = TellusMetrics.TARGET_FLOATING_HEIGHT + routeHeight;
             this.targetPanelX = this.width - this.targetPanelWidth - edge;
             this.targetPanelY = this.height - this.targetPanelHeight - edge;
         }

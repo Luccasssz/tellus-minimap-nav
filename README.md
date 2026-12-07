@@ -27,6 +27,10 @@ Tellus Minimap 是为 Tellus 制作的地图模组。
 
 游戏运行需要 Java 17（1.20.1）、Java 21（1.21.1 / 1.21.11）或 Java 25（26.2）。源码构建使用 JDK 25，并按目标版本准备 Java 17、21、25 工具链。
 
+## NeoForge 1.21.1 道路与车流
+
+本分支可把 Tellus 道路用于地图寻路，并接入黑山车流 0.7.5。安装组合、构建命令和分阶段验证步骤见[道路联动说明](docs/ROAD_INTEGRATION.md)。
+
 ## 构建
 
 ```powershell

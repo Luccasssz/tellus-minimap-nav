@@ -9,6 +9,8 @@ import com.yucareux.tellusminimap.client.config.ClientConfig;
 import com.yucareux.tellusminimap.client.map.ClientMapAnimationState;
 import com.yucareux.tellusminimap.client.map.ClientMapSourceState;
 import com.yucareux.tellusminimap.client.map.MapTileProvider;
+import com.yucareux.tellusminimap.client.widget.map.RoadMapLayer;
+import com.yucareux.tellusminimap.client.widget.map.SlippyMapWidget;
 import com.yucareux.tellusminimap.client.widget.map.SlippyMap;
 import com.yucareux.tellusminimap.client.widget.map.SlippyMapPoint;
 import com.yucareux.tellusminimap.client.widget.map.SlippyMapTile;
@@ -31,6 +33,7 @@ public final class TellusMinimapOverlay {
    private static final int TILE_SIZE = 256;
    private static final int MAX_REMOTE_PLAYER_MARKERS = 512;
    private final TellusMinimapSettings settings;
+   private RoadMapLayer roadLayer = new RoadMapLayer();
    private final PlayerMarkerRenderer markerRenderer = new PlayerMarkerRenderer();
    private final NavigationMarkerRenderer navigationMarkerRenderer = new NavigationMarkerRenderer();
    private final CompassRenderer compassRenderer = new CompassRenderer();
@@ -115,6 +118,7 @@ public final class TellusMinimapOverlay {
 
    /** Release per-session map/network resources after leaving a server. */
    public void resetSession() {
+      this.roadLayer = new RoadMapLayer();
       this.locationLabelManager.clear();
       this.locationImageCardRenderer.hide();
       this.releaseMap();
@@ -189,6 +193,13 @@ public final class TellusMinimapOverlay {
       } finally {
          RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
          RenderSystem.disableBlend();
+         graphics.pose().popPose();
+      }
+      graphics.pose().pushPose();
+      try {
+         graphics.pose().translate(bounds.x(), bounds.y(), 0.0F);
+         SlippyMapWidget.drawRoadLayer(graphics, this.map, this.roadLayer, guiScale, overlayAlpha);
+      } finally {
          graphics.pose().popPose();
          graphics.disableScissor();
       }

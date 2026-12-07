@@ -10,6 +10,12 @@ import com.yucareux.tellusminimap.common.network.PlayerPositionsUpdate;
 import com.yucareux.tellusminimap.common.network.TeleportRequest;
 import com.yucareux.tellusminimap.common.network.WorldInfoData;
 import com.yucareux.tellusminimap.platform.neoforge1211.network.NeoForgeTeleportPayload;
+import com.yucareux.tellusminimap.client.geo.ClientGeoState;
+import com.yucareux.tellusminimap.common.road.ClientRoadTiles;
+import com.yucareux.tellusminimap.common.road.RoadTile;
+import com.yucareux.tellusminimap.platform.neoforge1211.network.RoadPagePayload;
+import com.yucareux.tellusminimap.platform.neoforge1211.network.RoadRequestPayload;
+import com.yucareux.tellusminimap.platform.neoforge1211.traffic.TrafficBridge;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
@@ -61,7 +67,15 @@ public final class TellusMinimapNeoForgeClient1211 {
         overlay.render(event.getGuiGraphics(), ClientRenderTimeCompat.partialTick(event.getPartialTick()));
     }
     private static void clientTickStart(ClientTickEvent.Pre event) {
-        TellusMinimapClientRuntime.startClientTick(Minecraft.getInstance(), openMap);
+        Minecraft client = Minecraft.getInstance();
+        var level = client.level;
+        var connection = client.getConnection();
+        boolean active = client.player != null && level != null && ClientGeoState.isTellusWorld() && connection != null
+            && connection.hasChannel(RoadRequestPayload.TYPE) && connection.hasChannel(RoadPagePayload.TYPE);
+        ClientRoadTiles.beginTick(level, active ? (token, x, z) -> PacketDistributor.sendToServer(
+                new RoadRequestPayload(level.dimension().location(), token, x, z)) : null,
+            active ? RoadTile.index(client.player.getX()) : 0, active ? RoadTile.index(client.player.getZ()) : 0);
+        TellusMinimapClientRuntime.startClientTick(client, openMap);
     }
     private static void clientTickEnd(ClientTickEvent.Post event) {
         TellusMinimapClientRuntime.endClientTick(Minecraft.getInstance());
@@ -70,6 +84,8 @@ public final class TellusMinimapNeoForgeClient1211 {
         TellusMinimapClientRuntime.screenInitialized(Minecraft.getInstance(), event.getScreen());
     }
     private static void loggedOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        TrafficBridge.disconnect();
+        ClientRoadTiles.clear();
         TellusMinimapClientRuntime.disconnected(overlay);
     }
 }

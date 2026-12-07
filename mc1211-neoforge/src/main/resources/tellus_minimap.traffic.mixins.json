@@ -1,0 +1,7 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.yucareux.tellusminimap.platform.neoforge1211.traffic.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["TrafficClientMixin", "TrafficNetworkMixin", "DhQuadTreeMixin", "DhSectionMixin", "DhBufferMixin"]
+}
