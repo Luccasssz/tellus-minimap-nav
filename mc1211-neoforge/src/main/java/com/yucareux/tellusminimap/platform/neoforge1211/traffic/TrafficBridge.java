@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -162,7 +163,11 @@ public final class TrafficBridge {
         final Object client, original;
         final ClientLevel world;
         Object installed, roadStandard;
-        int ticks;
+        int ticks, nearRebuilds, carriedCars, discardedCars;
+        int lastNearBuild = -100, candidateSince;
+        double anchorX=Double.NaN, anchorZ=Double.NaN;
+        List<Road> candidate = List.of();
+        Object candidateStandard;
         boolean reportedNear, reportedFar;
         List<Road> nearRoads = List.of();
         List<TrafficRoads.Tile> selection = List.of();
@@ -185,8 +190,14 @@ public final class TrafficBridge {
         void tick(Minecraft mc) throws ReflectiveOperationException {
             if (building != null && building.isDone()) {
                 Compiled result = building.join();
+                // The build is off-thread, but publication and state transfer are on the client thread.
+                TrafficContinuity.Result kept = TrafficContinuity.carry(installed, result.network);
+                nearRebuilds++;
+                carriedCars += kept.retained();
+                discardedCars += kept.previous() - kept.retained();
                 installed = result.network;
                 nearRoads = result.roads;
+                lastNearBuild = ticks;
                 roadStandard = result.standard;
                 api.currentNetwork.set(client, installed);
                 if (!reportedNear && !nearRoads.isEmpty()) {
@@ -201,8 +212,14 @@ public final class TrafficBridge {
             var camera = mc.gameRenderer.getMainCamera();
             var pos = camera.getPosition();
             if (ticks % 10 == 0) {
-                selection = TrafficRoads.selectTiles(pos.x, pos.z, camera.getYRot(), DhCoverage.radius());
-                updatePaths(pos.x, pos.z);
+                // Keep the native network centered on a stable anchor rather than ranking its
+                // roads against the moving camera every half second.
+                if (!Double.isFinite(anchorX) || Math.abs(pos.x-anchorX)>256 || Math.abs(pos.z-anchorZ)>256) {
+                    anchorX=pos.x;
+                    anchorZ=pos.z;
+                }
+                selection = TrafficRoads.selectTiles(anchorX, anchorZ, camera.getYRot(), DhCoverage.radius());
+                updatePaths(anchorX, anchorZ);
             }
             int range = DhCoverage.radius();
             if (range > 0) {
@@ -213,6 +230,7 @@ public final class TrafficBridge {
                     }
                 }
             }
+            if (ticks % 200 == 0) LOG.info("Tellus traffic: near rebuilds={}, retained={}, retired={}, paths={}, DH radius={}", nearRebuilds, carriedCars, discardedCars, pathCache.size(), DhCoverage.radius());
             ticks++;
         }
 
@@ -258,7 +276,18 @@ public final class TrafficBridge {
             }
             input.sort(Comparator.comparing(Road::id));
             Object standard = api.standardNow.get(null);
-            if (input.equals(nearRoads) && standard == roadStandard) return;
+            if (input.equals(nearRoads) && Objects.equals(standard, roadStandard)) {
+                candidate = input; candidateStandard = standard; candidateSince = ticks;
+                return;
+            }
+            // Coalesce arrivals of several tiles into a single graph rebuild. Do not
+            // discard a live graph just because a requested tile has not arrived yet.
+            if (input.isEmpty() && !nearRoads.isEmpty()) return;
+            if (!input.equals(candidate) || !Objects.equals(standard,candidateStandard)) {
+                candidate = List.copyOf(input); candidateStandard=standard; candidateSince=ticks;
+            }
+            if (!nearRoads.isEmpty() && ticks-lastNearBuild<60) return;
+            if (!nearRoads.isEmpty() && ticks-candidateSince<20 && ticks-lastNearBuild<120) return;
             building = CompletableFuture.supplyAsync(() -> {
                 try { return new Compiled(api.build(input, standard), input, standard); }
                 catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
