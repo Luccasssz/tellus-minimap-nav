@@ -39,6 +39,7 @@ final class Traffic075 {
     final Class<?> settings = type("TrafficFiles$Settings"), standard = type("RoadStandard"), model = type("TrafficVehicle");
     final Object missingExport = field(network, "EMPTY").get(null);
     final Field depth = field(client, "drawDepth");
+    final Field frameSeconds = field(client, "frameSeconds");
     final Field currentNetwork = field(client, "network"), options = field(client, "settings");
     final Field enabled = field(settings, "enabled"), percent = field(settings, "percent"), count = field(network, "roadCount");
     final Field standardNow = field(standard, "current"), left = field(standard, "left");

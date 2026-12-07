@@ -21,7 +21,7 @@ public final class ClientRoadTiles {
     }
 
     public static final int MAX_DISTANCE_TILES = 64;
-    private static final int MAX_TILES = 512, MAX_POINTS = 512_000;
+    private static final int MAX_TILES = 1024, MAX_POINTS = 1_024_000;
     private static final Map<Key, Cached> tiles = new LinkedHashMap<>(64, 0.75f, true);
     private static final Map<Key, Pending> pending = new HashMap<>();
     private static final Map<Key, Long> retryAfter = new LinkedHashMap<>();

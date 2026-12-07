@@ -11,7 +11,7 @@ def javaVersion = 21
 def sharedMain = rootProject.file('mc1201/src/main/java')
 def sharedClient = rootProject.file('mc1201/src/client/java')
 
-version = "${rootProject.mod_version}-nav.1"
+version = "${rootProject.mod_version}-nav.2"
 base { archivesName = "${rootProject.archives_base_name}-nav-neoforge-${minecraftVersion}" }
 tasks.withType(AbstractArchiveTask).configureEach { archiveVersion.set('') }
 

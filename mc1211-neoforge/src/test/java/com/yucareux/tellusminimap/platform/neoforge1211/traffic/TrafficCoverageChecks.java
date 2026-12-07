@@ -22,6 +22,8 @@ public final class TrafficCoverageChecks {
             double distance = i < 36 ? 1600 + i * 15 : 3600 + (i - 36) * 80;
             tiles.add(new TrafficRoads.Tile(i, 0, 2, TrafficRoads.radialSlice(2, distance, 4096), distance));
         }
+        check(TrafficRoads.tileBudget(3, 16384) > TrafficRoads.tileBudget(3, 4096));
+        check(TrafficRoads.tileBudget(3, 32768) <= 384);
         var chosen = TrafficRoads.distribute(tiles);
         check(chosen.size() == 16);
         check(chosen.stream().filter(t -> t.priority() > 3500).count() == 4);

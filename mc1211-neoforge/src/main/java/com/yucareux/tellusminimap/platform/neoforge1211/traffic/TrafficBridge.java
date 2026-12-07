@@ -7,6 +7,7 @@ import com.yucareux.tellusminimap.common.road.RoadTile;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -138,13 +139,18 @@ public final class TrafficBridge {
         try {
             var emitted = session.emitted;
             emitted.clear();
-            for (var band : session.poses) {
-                for (var p : band) {
+            double seconds = session.frameSeconds();
+            for (int b=0; b<session.poses.size(); b++) {
+                for (var selected : session.poses.get(b)) {
+                    Motion motion = session.motions.get(b).get(selected.seed());
+                    var p = motion == null ? selected : motion.path.sample(motion.index, seconds, motion.left);
+                    if (p == null) continue;
                     double distance = Math.hypot(p.x() - camera.x, p.z() - camera.z);
                     if (!TrafficRoads.distantRange(distance, near, max)) continue;
                     double surface = DhCoverage.surface(p);
                     if (Double.isFinite(surface) && emitted.add(p.seed())) {
                         api.drawDistant(sink, p, surface, distance);
+                        session.farthestSubmitted = Math.max(session.farthestSubmitted, distance);
                         if (distance > 3500 && !session.reportedFar) {
                             session.reportedFar = true;
                             LOG.info("Submitted a Tellus traffic vehicle on the DH road surface at {} blocks", Math.round(distance));
@@ -158,6 +164,7 @@ public final class TrafficBridge {
     private record Ranked(Road road, double distance) {}
     private record Compiled(Object network, List<Road> roads, Object standard) {}
     private record Paths(RoadTile tile, List<TrafficRoads.Path> paths) {}
+    private record Motion(TrafficRoads.Path path, int index, boolean left) {}
 
     private static final class Session {
         final Object client, original;
@@ -172,6 +179,9 @@ public final class TrafficBridge {
         List<Road> nearRoads = List.of();
         List<TrafficRoads.Tile> selection = List.of();
         final Map<Long, Paths> pathCache = new LinkedHashMap<>();
+        final List<Map<Long, Motion>> motions = List.of(new HashMap<>(), new HashMap<>(), new HashMap<>());
+        double frameSeconds() throws IllegalAccessException { return api.frameSeconds.getDouble(client); }
+        double farthestSubmitted;
         final List<List<TrafficRoads.Pose>> poses = List.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
         final List<TrafficRoads.PoseBudget> budgets = java.util.Arrays.stream(TrafficRoads.POSE_BUDGET)
             .mapToObj(TrafficRoads.PoseBudget::new).toList();
@@ -218,7 +228,7 @@ public final class TrafficBridge {
                     anchorX=pos.x;
                     anchorZ=pos.z;
                 }
-                selection = TrafficRoads.selectTiles(anchorX, anchorZ, camera.getYRot(), DhCoverage.radius());
+                selection = TrafficRoads.selectTiles(pos.x, pos.z, camera.getYRot(), DhCoverage.radius());
                 updatePaths(anchorX, anchorZ);
             }
             int range = DhCoverage.radius();
@@ -226,11 +236,11 @@ public final class TrafficBridge {
                 boolean left = api.left.getBoolean(roadStandard);
                 for (int band = 0; band < 3; band++) {
                     if (ticks % TrafficRoads.UPDATE_TICKS[band] == 0) {
-                        sampleBand(band, world.getGameTime() / 20.0, pos.x, pos.z, range, density, left);
+                        sampleBand(band, frameSeconds(), pos.x, pos.z, range, density, left);
                     }
                 }
             }
-            if (ticks % 200 == 0) LOG.info("Tellus traffic: near rebuilds={}, retained={}, retired={}, paths={}, DH radius={}", nearRebuilds, carriedCars, discardedCars, pathCache.size(), DhCoverage.radius());
+            if (ticks % 200 == 0) LOG.info("Tellus traffic: near rebuilds={}, retained={}, retired={}, selected tiles={}, loaded tiles={}, DH radius={}, farthest submitted={}", nearRebuilds, carriedCars, discardedCars, selection.size(), pathCache.size(), DhCoverage.radius(), Math.round(farthestSubmitted));
             ticks++;
         }
 
@@ -309,6 +319,8 @@ public final class TrafficBridge {
         void sampleBand(int band, double seconds, double cx, double cz, int range, int density, boolean left) {
             var out = poses.get(band);
             out.clear();
+            var motionMap = motions.get(band);
+            motionMap.clear();
             double min = band == 0 ? nearRange() : band == 1 ? 1536 : 4096;
             double max = Math.min(range, band == 0 ? 1536 : band == 1 ? 4096 : TrafficRoads.MAX_DISTANCE);
             if (max <= min) return;
@@ -335,11 +347,18 @@ public final class TrafficBridge {
                         double distance = Math.hypot(p.x() - cx, p.z() - cz);
                         if (!TrafficRoads.distantRange(distance, min, max)) continue;
                         int slice = TrafficRoads.radialSlice(band + 1, distance, range);
-                        if (budget.wants(slice) && Double.isFinite(DhCoverage.surface(p)) && budget.add(slice, p)) break tileLoop;
+                        if (budget.wants(slice) && Double.isFinite(DhCoverage.surface(p))) {
+                            // Remember the trajectory, not merely the tick's frozen position.
+                            motionMap.put(p.seed(), new Motion(path, i, left));
+                            if (budget.add(slice, p)) break tileLoop;
+                        }
                     }
                 }
             }
             budget.finish(out);
+            var ids = new HashSet<Long>();
+            for (var p : out) ids.add(p.seed());
+            motionMap.keySet().retainAll(ids);
         }
     }
 }

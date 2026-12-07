@@ -10,9 +10,18 @@ import java.util.List;
 
 /** Stateless motion by distance along the clipped world-space centerline. */
 final class TrafficRoads {
-    static final int MAX_DISTANCE = Math.clamp(Integer.getInteger("tellusMinimap.trafficRange", 8192), 512, 16384);
+    // Server transport accepts at most 64 tiles from the player on each axis.
+    static final int MAX_DISTANCE = Math.clamp(Integer.getInteger("tellusMinimap.trafficRange", 32768), 512, 32768);
     private static final int[] TILE_BUDGET = {9, 16, 16, 12};
-    static final int[] POSE_BUDGET = {224, 128, 64};
+    static final int[] POSE_BUDGET = {384, 512, 768};
+    static int tileBudget(int tier, int range) {
+        if (tier == 0) return 9;
+        double outer = Math.min(range, tier == 1 ? 1536 : tier == 2 ? 4096 : MAX_DISTANCE);
+        double inner = tier == 1 ? 0 : tier == 2 ? 1536 : 4096;
+        double area = Math.PI * Math.max(0, outer * outer - inner * inner) / (RoadTile.SIZE * (double)RoadTile.SIZE);
+        // Increase spatial coverage with radius, but bound memory and network work.
+        return Math.min(tier == 1 ? 32 : tier == 2 ? 112 : 384, Math.max(TILE_BUDGET[tier], (int)Math.ceil(area * .25)));
+    }
     static final int[] UPDATE_TICKS = {1, 3, 6};
     record Profile(double speed, double perKm) {}
     record Pose(double x, double y, double z, double fx, double fz, double slope, long seed, int maxDetail, boolean mainRoad) {}
@@ -54,12 +63,14 @@ final class TrafficRoads {
                 int tier = near ? 0 : 1 + tier(dist);
                 double alignment = (lookX * ox + lookZ * oz) / Math.max(1, dist);
                 // A separate quota lets the outer bands appear even in a dense inner ring.
-                double priority = near ? dist : dist + (1 - alignment) * (tier == 3 ? 6500 : 1800);
+                // A stable spatial hash spreads requests across directions. Camera rotation
+                // must not discard and recreate the entire distant road selection.
+                double priority = near ? dist : unit(mix(((long)x << 32) ^ (z & 0xffffffffL)));
                 candidates.add(new Tile(x, z, tier, radialSlice(tier, dist, range), priority));
             }
         }
         candidates.sort(Comparator.comparingInt(Tile::tier).thenComparingDouble(Tile::priority));
-        return distribute(candidates);
+        return distribute(candidates, range);
     }
 
     static int radialSlice(int tier, double distance, int range) {
@@ -73,13 +84,15 @@ final class TrafficRoads {
     }
 
     /** Keep a few tiles from every populated distance slice; sparse slices donate their unused slots. */
-    static List<Tile> distribute(List<Tile> candidates) {
+    static List<Tile> distribute(List<Tile> candidates) { return distribute(candidates, 0); }
+
+    static List<Tile> distribute(List<Tile> candidates, int range) {
         var result = new ArrayList<Tile>();
         int[] used = new int[4];
         int[][] slices = new int[4][4];
         for (Tile tile : candidates) {
             int tier = tile.tier();
-            int allowance = tier == 0 ? TILE_BUDGET[tier] : TILE_BUDGET[tier] / 4;
+            int allowance = tier == 0 ? tileBudget(tier, range) : tileBudget(tier, range) / 4;
             if (slices[tier][tile.slice()] < allowance) {
                 slices[tier][tile.slice()]++;
                 used[tier]++;
@@ -87,7 +100,7 @@ final class TrafficRoads {
             }
         }
         for (Tile tile : candidates) {
-            if (used[tile.tier()] < TILE_BUDGET[tile.tier()] && !result.contains(tile)) {
+            if (used[tile.tier()] < tileBudget(tile.tier(), range) && !result.contains(tile)) {
                 used[tile.tier()]++;
                 result.add(tile);
             }
